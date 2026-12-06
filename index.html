@@ -6,16 +6,16 @@
 <meta property="og:title" content="Weis Printing Melbourne | Est. 1968">
 <meta property="og:type" content="website">
 <meta name="robots" content="index, follow">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"PrintShop","name":"Weis Printing","address":{"@type":"PostalAddress","streetAddress":"296 Orrong Road","addressLocality":"Caulfield North","addressRegion":"VIC","postalCode":"3161","addressCountry":"AU"},"telephone":"0414332990","email":"info@weisprinting.com.au","foundingDate":"1968","openingHours":["Mo-Fr 09:00-17:00"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"PrintShop","name":"Weis Printing","address":{"@type":"PostalAddress","streetAddress":"296 Orrong Road","addressLocality":"Caulfield North","addressRegion":"VIC","postalCode":"3161","addressCountry":"AU"},"telephone":"0414332990","email":"weisprinting@gmail.com","foundingDate":"1968","openingHours":["Mo-Th 09:00-17:00","Fr 09:00-15:00"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap">
 <style>
 :root{
-  --bg:#fff;--bg2:#F8F5F1;--bg3:#F0EAE0;
-  --nv:#0D1120;--nv2:#1A1E38;
-  --gd:#B8892A;--gd2:#D4AF5A;--gd3:#F0D898;
-  --ink:#1A1512;--mt:#716B62;--lt:#A09890;
-  --border:rgba(26,21,18,.1);
+  --bg:#fff;--bg2:#F4F7F9;--bg3:#E9EEF2;
+  --nv:#0B1220;--nv2:#152033;
+  --gd:#0F766E;--gd2:#2DD4BF;--gd3:#99F6E4;
+  --ink:#111827;--mt:#556070;--lt:#8791A0;
+  --border:rgba(17,24,39,.1);
   --max:1200px;--r:6px;
   color-scheme:light;
 }
@@ -27,12 +27,12 @@ a{text-decoration:none;color:inherit}
 button{font-family:inherit;cursor:pointer}
 
 /* PRELOADER */
-#preloader{position:fixed;inset:0;z-index:10000;background:#FAF7F2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;transition:opacity .6s ease,visibility .6s ease}
+#preloader{position:fixed;inset:0;z-index:10000;background:#F4F7F9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;transition:opacity .6s ease,visibility .6s ease}
 #preloader.hidden{opacity:0;visibility:hidden;pointer-events:none}
 .pl-svg{width:80px;height:80px}
 .pl-path{stroke:var(--gd);stroke-width:3;fill:none;stroke-dasharray:300;stroke-dashoffset:300;animation:pl-draw 1.4s ease forwards .2s}
 @keyframes pl-draw{to{stroke-dashoffset:0}}
-.pl-word{font-family:'Cormorant Garamond',serif;font-size:1rem;font-weight:600;letter-spacing:.35em;text-transform:uppercase;color:var(--gd);opacity:0;animation:pl-fade .5s ease forwards 1s}
+.pl-word{font-family:'Manrope',sans-serif;font-size:1rem;font-weight:600;letter-spacing:.35em;text-transform:uppercase;color:var(--gd);opacity:0;animation:pl-fade .5s ease forwards 1s}
 @keyframes pl-fade{to{opacity:1}}
 
 /* PROGRESS */
@@ -42,9 +42,9 @@ button{font-family:inherit;cursor:pointer}
 #nav{position:fixed;top:0;left:0;right:0;z-index:300;transition:all .3s}
 .nav-inner{max-width:var(--max);margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 max(1.5rem,env(safe-area-inset-left,0px));height:72px}
 #nav.solid{background:rgba(255,255,255,.97);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--border);box-shadow:0 1px 20px rgba(0,0,0,.06)}
-.nlogo{font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:700;color:#fff;letter-spacing:.02em;transition:color .3s}
+.nlogo{font-family:'Manrope',sans-serif;font-size:1.5rem;font-weight:700;color:#fff;letter-spacing:.02em;transition:color .3s}
 #nav.solid .nlogo{color:var(--nv)}
-.nlogo em{color:rgba(212,175,90,.8);font-style:normal}
+.nlogo em{color:rgba(45,212,191,.8);font-style:normal}
 #nav.solid .nlogo em{color:var(--gd)}
 .nlinks{display:flex;list-style:none;align-items:center;gap:.25rem;height:72px}
 .nlinks>li{position:relative;height:100%;display:flex;align-items:center}
@@ -58,7 +58,7 @@ button{font-family:inherit;cursor:pointer}
 .drop a:hover{color:var(--nv);background:var(--bg2)}
 .nav-cta{background:var(--gd)!important;color:#fff!important;padding:.5rem 1.2rem;border-radius:4px;margin-left:.4rem;font-size:.77rem!important;transition:background .2s!important}
 #nav.solid .nav-cta{background:var(--nv)!important}
-.nav-cta:hover{background:#9a7220!important}
+.nav-cta:hover{background:#0B5F58!important}
 .hbg{display:none;flex-direction:column;gap:5px;background:none;border:none;padding:4px}
 .hbg span{display:block;width:24px;height:2px;background:#fff;border-radius:1px;transition:background .3s}
 #nav.solid .hbg span{background:var(--nv)}
@@ -66,7 +66,7 @@ button{font-family:inherit;cursor:pointer}
 /* MOBILE MENU */
 .mob{position:fixed;inset:0;z-index:290;background:var(--nv);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6rem;transform:translateX(100%);transition:transform .4s cubic-bezier(.77,0,.18,1)}
 .mob.open{transform:translateX(0)}
-.mob a,.mob button.mob-link{font-family:'Cormorant Garamond',serif;font-size:2.4rem;font-weight:600;color:#fff;transition:color .2s;background:none;border:none;padding:0}
+.mob a,.mob button.mob-link{font-family:'Manrope',sans-serif;font-size:2.4rem;font-weight:600;color:#fff;transition:color .2s;background:none;border:none;padding:0}
 .mob a:hover,.mob button.mob-link:hover{color:var(--gd2)}
 
 /* PAGES */
@@ -84,7 +84,7 @@ button{font-family:inherit;cursor:pointer}
 .sec-label::before{content:'';display:block;width:28px;height:1px;background:var(--gd)}
 .sec-label.lt{color:var(--gd2)}.sec-label.lt::before{background:var(--gd2)}
 .sec-label.c{justify-content:center}.sec-label.c::before{display:none}
-.sec-h{font-family:'Cormorant Garamond',serif;font-size:clamp(2.4rem,4.5vw,4rem);font-weight:700;line-height:1.0;color:var(--nv);letter-spacing:-.02em;text-wrap:balance}
+.sec-h{font-family:'Manrope',sans-serif;font-size:clamp(1.9rem,3.4vw,2.9rem);font-weight:800;line-height:1.12;color:var(--nv);letter-spacing:-.02em;text-wrap:balance}
 .sec-h.lt{color:#fff}.sec-h em{color:var(--gd);font-style:italic}.sec-h.lt em{color:var(--gd2)}
 .sec-p{font-size:.95rem;font-weight:300;color:var(--mt);line-height:1.85;max-width:560px;margin-top:.8rem}
 .sec-p.lt{color:rgba(255,255,255,.5)}
@@ -92,7 +92,7 @@ button{font-family:inherit;cursor:pointer}
 
 /* BUTTONS */
 .btn{display:inline-flex;align-items:center;gap:.5rem;padding:.85rem 2rem;border-radius:4px;font-size:.85rem;font-weight:600;letter-spacing:.03em;transition:all .2s;border:none}
-.btn-gold{background:var(--gd);color:#fff}.btn-gold:hover{background:#9a7220;transform:translateY(-2px)}
+.btn-gold{background:var(--gd);color:#fff}.btn-gold:hover{background:#0B5F58;transform:translateY(-2px)}
 .btn-dark{background:var(--nv);color:#fff}.btn-dark:hover{background:#060810;transform:translateY(-2px)}
 .btn-out,.btn-out-dark{background:transparent}
 .btn-out{border:1.5px solid rgba(255,255,255,.3);color:rgba(255,255,255,.8)}.btn-out:hover{border-color:var(--gd2);color:var(--gd2);transform:translateY(-2px)}
@@ -107,12 +107,12 @@ button{font-family:inherit;cursor:pointer}
 .hero-content{position:relative;z-index:2;max-width:var(--max);margin:0 auto;padding:8rem max(1.5rem,env(safe-area-inset-left,0px)) 5rem;width:100%}
 .hero-eyebrow{font-size:.72rem;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--gd2);margin-bottom:1.4rem;display:flex;align-items:center;gap:.8rem}
 .hero-eyebrow::before{content:'';display:block;width:40px;height:1px;background:var(--gd2)}
-h1.hero-h{font-family:'Cormorant Garamond',serif;font-size:clamp(3.6rem,6vw,7.5rem);font-weight:700;line-height:.92;color:#fff;letter-spacing:-.03em;text-wrap:balance;margin-bottom:1.6rem;max-width:800px}
+h1.hero-h{font-family:'Manrope',sans-serif;font-size:clamp(2.5rem,5vw,4.5rem);font-weight:800;line-height:1.04;color:#fff;letter-spacing:-.03em;text-wrap:balance;margin-bottom:1.6rem;max-width:800px}
 h1.hero-h em{color:var(--gd2);font-style:italic}
 .hero-sub{font-size:1.05rem;font-weight:300;line-height:1.9;color:rgba(255,255,255,.52);max-width:520px;margin-bottom:2.5rem}
 .hero-btns{display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:4rem}
 .hero-stats{display:flex;gap:3rem;padding-top:2.5rem;border-top:1px solid rgba(255,255,255,.1)}
-.hs-n{font-family:'Cormorant Garamond',serif;font-size:2.6rem;font-weight:700;line-height:1;color:#fff}
+.hs-n{font-family:'Manrope',sans-serif;font-size:2.6rem;font-weight:700;line-height:1;color:#fff}
 .hs-n span{color:var(--gd2)}
 .hs-l{font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.3);margin-top:.25rem}
 
@@ -133,44 +133,44 @@ h1.hero-h em{color:var(--gd2);font-style:italic}
 .sc-img-ov{position:absolute;inset:0;background:linear-gradient(to top,rgba(13,17,32,.82) 0%,rgba(13,17,32,.2) 60%,transparent 100%);z-index:1}
 .sc-label{position:absolute;bottom:1.2rem;left:1.4rem;right:1.4rem;z-index:2;color:#fff}
 .sc-label-tag{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gd2);margin-bottom:.35rem}
-.sc-label-title{font-family:'Cormorant Garamond',serif;font-size:1.6rem;font-weight:700;line-height:1.1}
+.sc-label-title{font-family:'Manrope',sans-serif;font-size:1.6rem;font-weight:700;line-height:1.1}
 .sc-body{padding:1.3rem 1.5rem 1.6rem;background:#fff;border:1px solid var(--border);border-top:none;border-radius:0 0 8px 8px}
 .sc-desc{font-size:.85rem;color:var(--mt);line-height:1.7;margin-bottom:.9rem}
 .sc-link{font-size:.78rem;font-weight:600;color:var(--gd);letter-spacing:.04em;display:inline-flex;align-items:center;gap:.4rem;transition:gap .2s}
 .serve-card:hover .sc-link{gap:.7rem}
 /* Community card gradient (no photo) */
-.sc-img-grad{height:260px;background:linear-gradient(135deg,#2D3A1A 0%,#3E5024 100%);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.sc-img-grad{height:260px;background:var(--nv2);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
 
 /* SERVICES OVERVIEW */
 .svc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:2.5rem}
 .svc-tile{padding:1.4rem 1.5rem;border:1px solid var(--border);border-radius:var(--r);transition:border-color .2s,box-shadow .2s;cursor:default}
-.svc-tile:hover{border-color:rgba(184,137,42,.35);box-shadow:0 6px 24px rgba(13,17,32,.07)}
-.svc-tile-icon{width:36px;height:36px;border-radius:8px;background:rgba(184,137,42,.1);display:flex;align-items:center;justify-content:center;margin-bottom:.8rem}
+.svc-tile:hover{border-color:rgba(15,118,110,.35);box-shadow:0 6px 24px rgba(13,17,32,.07)}
+.svc-tile-icon{width:36px;height:36px;border-radius:8px;background:rgba(15,118,110,.1);display:flex;align-items:center;justify-content:center;margin-bottom:.8rem}
 .svc-tile-name{font-size:.9rem;font-weight:600;color:var(--nv);margin-bottom:.25rem}
 .svc-tile-desc{font-size:.8rem;color:var(--lt);line-height:1.6}
 
 /* WHY SECTION */
 .why-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2rem;margin-top:3rem}
 .why-item{padding:2rem 1.5rem;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);text-align:center}
-.why-num{font-family:'Cormorant Garamond',serif;font-size:3rem;font-weight:700;line-height:1;color:var(--gd2);opacity:.35;margin-bottom:.6rem}
+.why-num{font-family:'Manrope',sans-serif;font-size:3rem;font-weight:700;line-height:1;color:var(--gd2);opacity:.35;margin-bottom:.6rem}
 .why-title{font-size:.95rem;font-weight:600;color:#fff;margin-bottom:.4rem}
 .why-desc{font-size:.83rem;color:rgba(255,255,255,.4);line-height:1.75}
 
 /* TESTIMONIALS */
 .testi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin-top:3rem}
 .tc{padding:2rem;border:1px solid var(--border);border-radius:var(--r);background:#fff;display:flex;flex-direction:column;gap:.75rem;transition:border-color .2s,box-shadow .2s}
-.tc:hover{border-color:rgba(184,137,42,.3);box-shadow:0 8px 28px rgba(13,17,32,.07)}
+.tc:hover{border-color:rgba(15,118,110,.3);box-shadow:0 8px 28px rgba(13,17,32,.07)}
 .tc-stars{color:var(--gd2);font-size:.9rem;letter-spacing:.05em}
-.tc-q{font-family:'Cormorant Garamond',serif;font-size:1.05rem;font-style:italic;color:var(--ink);line-height:1.7;flex:1}
+.tc-q{font-family:'Manrope',sans-serif;font-size:1.05rem;font-style:italic;color:var(--ink);line-height:1.7;flex:1}
 .tc-name{font-size:.85rem;font-weight:600;color:var(--nv)}
 .tc-role{font-size:.75rem;color:var(--lt)}
 
 /* CTA STRIP */
 .cta-strip{background:var(--nv);padding:4rem max(1.5rem,env(safe-area-inset-left,0px));text-align:center}
-.cta-strip h2{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,4vw,3.5rem);font-weight:700;color:#fff;margin-bottom:.6rem}
+.cta-strip h2{font-family:'Manrope',sans-serif;font-size:clamp(2rem,4vw,3.5rem);font-weight:700;color:#fff;margin-bottom:.6rem}
 .cta-strip p{font-size:.95rem;color:rgba(255,255,255,.45);max-width:460px;margin:0 auto 2rem}
 .cta-contact{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-top:2rem}
-.cta-ph{font-size:1.5rem;font-weight:300;color:#fff;font-family:'Cormorant Garamond',serif}
+.cta-ph{font-size:1.5rem;font-weight:300;color:#fff;font-family:'Manrope',sans-serif}
 .cta-ph a{color:var(--gd2)}
 
 /* ===== SERVICES PAGE ===== */
@@ -178,9 +178,9 @@ h1.hero-h em{color:var(--gd2);font-style:italic}
 .svc-hero-inner{max-width:var(--max);margin:0 auto}
 .svc-full-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin-top:2rem}
 .svc-full-card{padding:1.6rem;border:1px solid var(--border);border-radius:var(--r);background:#fff;transition:border-color .2s,box-shadow .2s}
-.svc-full-card:hover{border-color:rgba(184,137,42,.35);box-shadow:0 8px 28px rgba(13,17,32,.07)}
+.svc-full-card:hover{border-color:rgba(15,118,110,.35);box-shadow:0 8px 28px rgba(13,17,32,.07)}
 .sfc-title{font-size:.95rem;font-weight:600;color:var(--nv);margin-bottom:.4rem;display:flex;align-items:center;gap:.6rem}
-.sfc-icon{width:28px;height:28px;border-radius:6px;background:rgba(184,137,42,.1);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sfc-icon{width:28px;height:28px;border-radius:6px;background:rgba(15,118,110,.1);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .sfc-items{font-size:.82rem;color:var(--mt);line-height:1.75}
 
 /* ===== JEWISH PAGE ===== */
@@ -188,12 +188,12 @@ h1.hero-h em{color:var(--gd2);font-style:italic}
 .jew-hero::before{content:'';position:absolute;inset:0;background:rgba(13,17,32,.88)}
 .jew-hero-inner{position:relative;z-index:2;max-width:var(--max);margin:0 auto}
 .jew-products{display:grid;grid-template-columns:repeat(2,1fr);gap:.7rem;margin-top:3rem}
-.jp{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-left:2px solid rgba(184,137,42,.45);border-radius:4px;padding:1rem 1.2rem;transition:background .2s}
+.jp{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-left:2px solid rgba(15,118,110,.45);border-radius:4px;padding:1rem 1.2rem;transition:background .2s}
 .jp:hover{background:rgba(255,255,255,.07)}
 .jp-t{font-size:.9rem;font-weight:600;color:#fff;margin-bottom:.2rem}
 .jp-d{font-size:.77rem;color:rgba(255,255,255,.38);line-height:1.4}
-.jew-cta{background:rgba(184,137,42,.12);border:1px solid rgba(184,137,42,.25);border-radius:var(--r);padding:2rem 2.5rem;margin-top:3rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1.5rem}
-.jew-cta-text h3{font-family:'Cormorant Garamond',serif;font-size:1.5rem;color:#fff;font-weight:700}
+.jew-cta{background:rgba(15,118,110,.12);border:1px solid rgba(15,118,110,.25);border-radius:var(--r);padding:2rem 2.5rem;margin-top:3rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1.5rem}
+.jew-cta-text h3{font-family:'Manrope',sans-serif;font-size:1.5rem;color:#fff;font-weight:700}
 .jew-cta-text p{font-size:.85rem;color:rgba(255,255,255,.45);margin-top:.3rem}
 
 /* ===== FILE PREP PAGE ===== */
@@ -217,13 +217,13 @@ h1.hero-h em{color:var(--gd2);font-style:italic}
 /* preview tool */
 .pt-wrap{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden}
 .pt-head{background:var(--nv);padding:1.5rem 1.75rem}
-.pt-head h3{font-family:'Cormorant Garamond',serif;font-size:1.35rem;font-weight:700;color:#fff}
+.pt-head h3{font-family:'Manrope',sans-serif;font-size:1.35rem;font-weight:700;color:#fff}
 .pt-head p{font-size:.82rem;color:rgba(255,255,255,.45);margin-top:.25rem}
 .pt-body{padding:1.75rem}
 .uz{border:2px dashed var(--border);border-radius:8px;padding:2.5rem 1.5rem;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;position:relative}
-.uz:hover,.uz.drag{border-color:var(--gd);background:rgba(184,137,42,.03)}
+.uz:hover,.uz.drag{border-color:var(--gd);background:rgba(15,118,110,.03)}
 .uz input{position:absolute;inset:0;opacity:0;cursor:pointer}
-.uz-ic{margin:0 auto .8rem;width:44px;height:44px;border-radius:50%;background:rgba(184,137,42,.1);display:flex;align-items:center;justify-content:center}
+.uz-ic{margin:0 auto .8rem;width:44px;height:44px;border-radius:50%;background:rgba(15,118,110,.1);display:flex;align-items:center;justify-content:center}
 .uz-t{font-size:.9rem;font-weight:600;color:var(--nv);margin-bottom:.25rem}
 .uz-s{font-size:.78rem;color:var(--lt)}
 .pv-out{display:none;margin-top:1.25rem}
@@ -244,8 +244,8 @@ h1.hero-h em{color:var(--gd2);font-style:italic}
 .proc-steps{display:flex;flex-direction:column;gap:0;margin-top:3rem;max-width:800px}
 .pstep{display:grid;grid-template-columns:80px 1fr;gap:2rem;padding:2.5rem 0;border-bottom:1px solid var(--border)}
 .pstep:last-child{border-bottom:none}
-.pstep-num{font-family:'Cormorant Garamond',serif;font-size:3.5rem;font-weight:700;color:var(--gd);opacity:.25;line-height:1;padding-top:.2rem}
-.pstep-title{font-family:'Cormorant Garamond',serif;font-size:1.6rem;font-weight:700;color:var(--nv);margin-bottom:.5rem}
+.pstep-num{font-family:'Manrope',sans-serif;font-size:3.5rem;font-weight:700;color:var(--gd);opacity:.25;line-height:1;padding-top:.2rem}
+.pstep-title{font-family:'Manrope',sans-serif;font-size:1.6rem;font-weight:700;color:var(--nv);margin-bottom:.5rem}
 .pstep-desc{font-size:.9rem;color:var(--mt);line-height:1.8}
 .pstep-tips{margin-top:1rem;display:flex;flex-direction:column;gap:.35rem}
 .pstep-tip{font-size:.82rem;color:var(--mt);padding-left:1.2rem;position:relative}
@@ -253,7 +253,7 @@ h1.hero-h em{color:var(--gd2);font-style:italic}
 /* teaser cards */
 .teaser-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin-top:2.5rem}
 .teaser{padding:1.6rem;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:var(--r)}
-.teaser-badge{display:inline-block;padding:.22rem .7rem;border-radius:20px;background:rgba(184,137,42,.2);color:var(--gd2);font-size:.65rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.6rem}
+.teaser-badge{display:inline-block;padding:.22rem .7rem;border-radius:20px;background:rgba(15,118,110,.2);color:var(--gd2);font-size:.65rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.6rem}
 .teaser-t{font-size:.95rem;font-weight:600;color:#fff;margin-bottom:.35rem}
 .teaser-d{font-size:.82rem;color:rgba(255,255,255,.38);line-height:1.65}
 
@@ -271,14 +271,14 @@ h1.hero-h em{color:var(--gd2);font-style:italic}
 .form-row select option{color:var(--ink);background:#fff}
 .form-row textarea{resize:vertical;min-height:110px}
 .form-submit{width:100%;padding:.85rem;background:var(--gd);color:#fff;border:none;border-radius:var(--r);font-size:.88rem;font-weight:600;transition:background .2s}
-.form-submit:hover{background:#9a7220}
+.form-submit:hover{background:#0B5F58}
 .form-note{font-size:.76rem;color:rgba(255,255,255,.35);text-align:center;margin-top:.6rem}
 
 /* ===== FOOTER ===== */
 footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0px)) 1.5rem;border-top:1px solid rgba(255,255,255,.06)}
 .footer-inner{max-width:var(--max);margin:0 auto}
 .footer-top{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:3rem;padding-bottom:2.5rem;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:1.5rem}
-.ft-logo{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:700;color:#fff;margin-bottom:.5rem}
+.ft-logo{font-family:'Manrope',sans-serif;font-size:1.4rem;font-weight:700;color:#fff;margin-bottom:.5rem}
 .ft-logo em{color:var(--gd2);font-style:normal}
 .ft-tagline{font-size:.82rem;color:rgba(255,255,255,.28);line-height:1.75;max-width:220px}
 .ft-col-h{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gd2);margin-bottom:.7rem;font-weight:500}
@@ -309,7 +309,7 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
   .fp-grid,.contact-layout,.proc-steps{grid-template-columns:1fr}
   .cta-contact{flex-direction:column;align-items:center}
   .footer-top{grid-template-columns:1fr}
-  h1.hero-h{font-size:clamp(3rem,12vw,5rem)}
+  h1.hero-h{font-size:clamp(2.2rem,9vw,3rem)}
   .jew-cta{flex-direction:column}
 }
 @media(max-width:480px){
@@ -318,6 +318,15 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
   .ti{border-right:none;border-bottom:1px solid var(--border);width:100%;text-align:center;padding:.35rem 1rem}
   .trust-inner{flex-direction:column;align-items:center}
 }
+h1.hero-h em,.sec-h em,.sec-h.lt em{font-style:normal}
+.nlogo,.ft-logo{font-weight:800;letter-spacing:-.01em;font-size:1.25rem}
+.sc-label-title{font-size:1.2rem;line-height:1.25}
+.pstep-title{font-size:1.25rem}.pstep-num,.why-num{font-size:2.2rem}
+.pl-word{font-weight:700}
+.cta-ph{font-family:'DM Sans',sans-serif;font-size:1.15rem;font-weight:400}
+.cta-ph a{color:var(--gd2)}
+.ci-val a:hover,.ft-links a:hover{color:var(--gd2)}
+.jew-cta-text h3,.pt-head h3{font-size:1.15rem}
 </style>
 
 <!-- PRELOADER -->
@@ -371,18 +380,13 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
     <div class="hero-ov"></div>
     <div class="hero-content">
       <div class="hero-eyebrow rv">Melbourne · Est. 1968</div>
-      <h1 class="hero-h rv d1">Behind every great<br>occasion, there's<br><em>Weis Printing.</em></h1>
-      <p class="hero-sub rv d2">Melbourne's family-owned print house for over 55 years. From boardroom stationery to Bar Mitzvah bentchers — precision printing for every occasion, delivered Australia-wide.</p>
+      <h1 class="hero-h rv d1">Printing made simple,<br>fast and <em>reliable.</em></h1>
+      <p class="hero-sub rv d2">Weis Printing is a family-owned Melbourne print business in Caulfield North, led by Devorah and Berri Wajsbort. From everyday business printing to invitations for weddings and bar mitzvahs, no job is too big or too small.</p>
       <div class="hero-btns rv d3">
         <button class="btn btn-gold" onclick="goTo('contact')">Get a Quote &rarr;</button>
         <button class="btn btn-out" onclick="goTo('services')">See What We Print</button>
       </div>
-      <div class="hero-stats rv d4">
-        <div><div class="hs-n">55<span>+</span></div><div class="hs-l">Years in Business</div></div>
-        <div><div class="hs-n">AU<span>-</span>wide</div><div class="hs-l">Delivery Available</div></div>
-        <div><div class="hs-n">3<span>rd</span></div><div class="hs-l">Generation Family</div></div>
       </div>
-    </div>
   </section>
 
   <!-- TRUST BAND -->
@@ -392,7 +396,7 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
       <div class="ti">Caulfield North, <strong>Melbourne</strong></div>
       <div class="ti">Hebrew &amp; <strong>English</strong> Printing</div>
       <div class="ti">Australia-wide <strong>Delivery</strong></div>
-      <div class="ti">Digital Proof on <strong>Every Job</strong></div>
+      <div class="ti">Rush Jobs <strong>Where Possible</strong></div>
     </div>
   </div>
 
@@ -501,13 +505,13 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
       <div class="why-grid">
         <div class="why-item rv d1">
           <div class="why-num">01</div>
-          <div class="why-title">55+ Years of Expertise</div>
-          <div class="why-desc">Since 1968, we've built deep knowledge across every print product and occasion. We know what works because we've done it thousands of times.</div>
+          <div class="why-title">Fast Turnaround</div>
+          <div class="why-desc">Short runs or bulk, with rush and same-day jobs where possible. Tell us your deadline and we will tell you what we can do.</div>
         </div>
         <div class="why-item rv d2">
           <div class="why-num">02</div>
           <div class="why-title">Personal Family Service</div>
-          <div class="why-desc">Not a franchise, not a website. Talk to Devorah or Berri directly. We remember your preferences and your family — every time.</div>
+          <div class="why-desc">Family-owned and operated. Devorah is closely involved in every project, and you deal with Devorah or Berri directly from quote to delivery.</div>
         </div>
         <div class="why-item rv d3">
           <div class="why-num">03</div>
@@ -517,32 +521,7 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
         <div class="why-item rv d4">
           <div class="why-num">04</div>
           <div class="why-title">Australia-wide Delivery</div>
-          <div class="why-desc">Pick up from our Caulfield North studio or we ship anywhere in Australia. Fast, safe, professionally packed.</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- TESTIMONIALS -->
-  <section class="sec">
-    <div class="sec-inner">
-      <div class="sec-label c rv" style="justify-content:center">What Our Customers Say</div>
-      <h2 class="sec-h rv d1" style="text-align:center;max-width:460px;margin:0 auto">Trusted by Melbourne<br>families &amp; businesses.</h2>
-      <div class="testi-grid">
-        <div class="tc rv d1">
-          <div class="tc-stars">★★★★★</div>
-          <p class="tc-q">"Devorah and Berri have been printing our family simchas for over 20 years. The quality is extraordinary and they never miss a deadline."</p>
-          <div><div class="tc-name">Rachel K.</div><div class="tc-role">Melbourne, VIC</div></div>
-        </div>
-        <div class="tc rv d2">
-          <div class="tc-stars">★★★★★</div>
-          <p class="tc-q">"Every business card, every letterhead — Weis Printing makes our firm look premium. Fast, great price, and always perfect."</p>
-          <div><div class="tc-name">David M.</div><div class="tc-role">Accountant, St Kilda East</div></div>
-        </div>
-        <div class="tc rv d3">
-          <div class="tc-stars">★★★★★</div>
-          <p class="tc-q">"Our shul has used Weis Printing for years — newsletters, programs, benchers. Always on time, always professional, with real care for Hebrew."</p>
-          <div><div class="tc-name">Rabbi S.L.</div><div class="tc-role">Melbourne Jewish Community</div></div>
+          <div class="why-desc">Drop off and collect in Caulfield North, or we courier across Greater Victoria and to every major Australian city.</div>
         </div>
       </div>
     </div>
@@ -552,9 +531,9 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
   <div class="cta-strip">
     <div style="max-width:var(--max);margin:0 auto">
       <div class="sec-label lt c rv" style="justify-content:center">Get Started</div>
-      <h2 class="rv d1" style="font-family:'Cormorant Garamond',serif;font-size:clamp(2.2rem,4vw,3.8rem);font-weight:700;color:#fff;margin-bottom:.6rem">Ready to print?</h2>
+      <h2 class="rv d1" style="font-family:'Manrope',sans-serif;font-size:clamp(2.2rem,4vw,3.8rem);font-weight:700;color:#fff;margin-bottom:.6rem">Ready to print?</h2>
       <p class="rv d2" style="font-size:.95rem;color:rgba(255,255,255,.45);max-width:460px;margin:0 auto 2rem">Call or email Devorah and Berri directly. We quote honestly and deliver on our promises — every time.</p>
-      <div class="cta-ph rv d3"><a href="tel:0414332990">0414 332 990</a> &nbsp;&nbsp;·&nbsp;&nbsp; info@weisprinting.com.au</div>
+      <div class="cta-ph rv d3"><a href="tel:+61414332990">0414 332 990</a> &nbsp;&nbsp;·&nbsp;&nbsp; <a href="mailto:weisprinting@gmail.com">weisprinting@gmail.com</a></div>
       <div style="margin-top:1.75rem" class="rv d4">
         <button class="btn btn-gold" onclick="goTo('contact')" style="margin:0 auto">Send a quote request →</button>
       </div>
@@ -568,7 +547,7 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
   <div class="svc-hero">
     <div class="svc-hero-inner">
       <div class="sec-label lt rv">Our Services</div>
-      <h1 class="sec-h lt rv d1" style="font-family:'Cormorant Garamond',serif;font-size:clamp(2.8rem,5vw,5rem)">Everything under <em>one roof.</em></h1>
+      <h1 class="sec-h lt rv d1" style="font-family:'Manrope',sans-serif;font-size:clamp(2.1rem,4vw,3.4rem)">Everything under <em>one roof.</em></h1>
       <p class="sec-p lt rv d2">Weis Printing handles the full spectrum of print — from a single business card to a major production run. All checked by our team before every job goes to press.</p>
     </div>
   </div>
@@ -585,6 +564,11 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
         <div class="svc-full-card rv d3"><div class="sfc-title"><div class="sfc-icon"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="1" width="12" height="10" rx="1.5" stroke="var(--gd)" stroke-width="1.3"/><path d="M4 11v2h6v-2" stroke="var(--gd)" stroke-width="1.2"/></svg></div>Large Format &amp; Signage</div><div class="sfc-items">Pull-up banners · Posters · Window graphics · Corflute signs · Foamboard · Event backdrops</div></div>
         <div class="svc-full-card rv"><div class="sfc-title"><div class="sfc-icon"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="var(--gd)" stroke-width="1.3"/><line x1="7" y1="4" x2="7" y2="7" stroke="var(--gd)" stroke-width="1.3" stroke-linecap="round"/><line x1="7" y1="7" x2="9.5" y2="9.5" stroke="var(--gd)" stroke-width="1.3" stroke-linecap="round"/></svg></div>Calendars &amp; Diaries</div><div class="sfc-items">Wall calendars · Desk calendars · Pocket diaries · Jewish calendar overlays · Custom year starts</div></div>
       </div>
+      <div class="svc-full-grid" style="margin-top:1.25rem">
+        <div class="svc-full-card rv"><div class="sfc-title">Stickers &amp; Labels</div><div class="sfc-items">Custom stickers and labels in any shape, size or quantity.</div></div>
+        <div class="svc-full-card rv d1"><div class="sfc-title">Event Stationery</div><div class="sfc-items">Save-the-dates · Thank-you cards · Seating charts &amp; table numbers · Menus &amp; place cards · Event signage</div></div>
+        <div class="svc-full-card rv d2"><div class="sfc-title">Custom &amp; Specialty</div><div class="sfc-items">Custom sizes &amp; finishes · Short-run &amp; bulk · Rush / same-day where possible · Laminating · Saddle-stitching &amp; binding</div></div>
+      </div>
       <div class="sep" style="margin-top:3rem"></div>
       <div class="sec-label rv" style="margin-top:2.5rem">Community &amp; Schools</div>
       <div class="svc-full-grid">
@@ -598,7 +582,7 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
   <div class="cta-strip" style="padding:3rem max(1.5rem,env(safe-area-inset-left,0px))">
     <div style="max-width:var(--max);margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1.5rem">
       <div>
-        <div style="font-family:'Cormorant Garamond',serif;font-size:1.8rem;font-weight:700;color:#fff">Ready to get a quote?</div>
+        <div style="font-family:'Manrope',sans-serif;font-size:1.8rem;font-weight:700;color:#fff">Ready to get a quote?</div>
         <div style="font-size:.88rem;color:rgba(255,255,255,.4);margin-top:.3rem">We respond quickly and quote honestly.</div>
       </div>
       <button class="btn btn-gold" onclick="goTo('contact')">Get a Quote →</button>
@@ -611,8 +595,8 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
   <div class="jew-hero">
     <div class="jew-hero-inner">
       <div class="sec-label lt rv">Jewish Occasions</div>
-      <h1 class="sec-h lt rv d1" style="font-family:'Cormorant Garamond',serif;font-size:clamp(2.8rem,5vw,5rem)">Printing for life's most<br><em>meaningful moments.</em></h1>
-      <p class="sec-p lt rv d2">For over five decades, Melbourne's Jewish community has trusted us with their most cherished simchas. We understand what these occasions mean — and we bring that care to every piece we print.</p>
+      <h1 class="sec-h lt rv d1" style="font-family:'Manrope',sans-serif;font-size:clamp(2.1rem,4vw,3.4rem)">Printing for life's most<br><em>meaningful moments.</em></h1>
+      <p class="sec-p lt rv d2">Weddings, bar and bat mitzvahs, engagements and Sheva Brochos — we understand what these occasions mean, and we bring that care to every piece we print.</p>
       <div class="jew-products rv d3">
         <div class="jp"><div class="jp-t">Bar Mitzvah Invitations</div><div class="jp-d">Hebrew &amp; English, single pieces or full suites. Custom design or bring your own artwork.</div></div>
         <div class="jp"><div class="jp-t">Bat Mitzvah Invitations</div><div class="jp-d">Every style and size, from classic to modern. Full colour or one-colour printing.</div></div>
@@ -639,7 +623,7 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
   <div class="fp-hero">
     <div class="fp-hero-inner">
       <div class="sec-label rv">File Preparation</div>
-      <h1 class="sec-h rv d1" style="font-family:'Cormorant Garamond',serif;font-size:clamp(2.8rem,5vw,5rem)">Set up your files <em>right.</em></h1>
+      <h1 class="sec-h rv d1" style="font-family:'Manrope',sans-serif;font-size:clamp(2.1rem,4vw,3.4rem)">Set up your files <em>right.</em></h1>
       <p class="sec-p rv d2">Good print starts with good files. Here's everything you need before sending us your artwork — plus a tool to check your file is ready to go.</p>
     </div>
   </div>
@@ -710,8 +694,8 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
   <div class="proc-hero">
     <div style="max-width:var(--max);margin:0 auto">
       <div class="sec-label rv">How It Works</div>
-      <h1 class="sec-h rv d1" style="font-family:'Cormorant Garamond',serif;font-size:clamp(2.8rem,5vw,5rem)">Simple from start<br>to <em>finished print.</em></h1>
-      <p class="sec-p rv d2">We've refined our process over 55 years to make it as smooth as possible. Here's exactly what happens after you get in touch.</p>
+      <h1 class="sec-h rv d1" style="font-family:'Manrope',sans-serif;font-size:clamp(2.1rem,4vw,3.4rem)">Simple from start<br>to <em>finished print.</em></h1>
+      <p class="sec-p rv d2">Here's what happens from the moment you get in touch to the moment your printing is in your hands.</p>
     </div>
   </div>
   <section class="sec">
@@ -747,7 +731,7 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
             <div class="pstep-desc">We send a digital proof showing exactly how your job will look. You review it, request any changes, and give final sign-off. Nothing goes to press until you're completely happy.</div>
             <div class="pstep-tips">
               <div class="pstep-tip">Check text, layout, colours, and overall appearance carefully.</div>
-              <div class="pstep-tip">Revisions at proof stage are included at no extra charge.</div>
+              <div class="pstep-tip">Check spelling, dates and contact details one last time.</div>
             </div>
           </div>
         </div>
@@ -757,9 +741,9 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
             <div class="pstep-title">We print &amp; deliver</div>
             <div class="pstep-desc">Your job is printed to our exacting standards and carefully packed. Pick up from our Caulfield North studio at a time that suits you, or we deliver anywhere in Australia.</div>
             <div class="pstep-tips">
-              <div class="pstep-tip">Standard turnaround: 3–5 business days after proof approval.</div>
-              <div class="pstep-tip">Rush turnarounds available — ask us when you enquire.</div>
-              <div class="pstep-tip">Australia-wide delivery via tracked courier.</div>
+              <div class="pstep-tip">Turnaround depends on the product, quantity and finishing.</div>
+              <div class="pstep-tip">Need it quickly? Ask about rush and same-day printing.</div>
+              <div class="pstep-tip">Courier delivery across Victoria and interstate.</div>
             </div>
           </div>
         </div>
@@ -768,9 +752,9 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
       <div class="sec-label rv">On the Horizon</div>
       <h2 class="sec-h rv d1" style="max-width:500px">More ways to work with <em>Weis Printing</em> — coming soon.</h2>
       <div class="teaser-grid" style="margin-top:2rem">
-        <div class="teaser rv d1" style="background:var(--bg2);border-color:var(--border)"><div class="teaser-badge" style="background:rgba(184,137,42,.12);color:var(--gd)">Coming Soon</div><div class="teaser-t" style="color:var(--nv)">Customer Portal</div><div class="teaser-d" style="color:var(--mt)">Track orders, reprint past jobs, store artwork, and manage your account.</div></div>
-        <div class="teaser rv d2" style="background:var(--bg2);border-color:var(--border)"><div class="teaser-badge" style="background:rgba(184,137,42,.12);color:var(--gd)">Coming Soon</div><div class="teaser-t" style="color:var(--nv)">Online Invoice &amp; Payment</div><div class="teaser-d" style="color:var(--mt)">Look up and pay your invoice online using your email or invoice number.</div></div>
-        <div class="teaser rv d3" style="background:var(--bg2);border-color:var(--border)"><div class="teaser-badge" style="background:rgba(184,137,42,.12);color:var(--gd)">Coming Soon</div><div class="teaser-t" style="color:var(--nv)">Online Ordering</div><div class="teaser-d" style="color:var(--mt)">Order standard products directly with instant pricing and file upload.</div></div>
+        <div class="teaser rv d1" style="background:var(--bg2);border-color:var(--border)"><div class="teaser-badge" style="background:rgba(15,118,110,.12);color:var(--gd)">Coming Soon</div><div class="teaser-t" style="color:var(--nv)">Customer Portal</div><div class="teaser-d" style="color:var(--mt)">Track orders, reprint past jobs, store artwork, and manage your account.</div></div>
+        <div class="teaser rv d2" style="background:var(--bg2);border-color:var(--border)"><div class="teaser-badge" style="background:rgba(15,118,110,.12);color:var(--gd)">Coming Soon</div><div class="teaser-t" style="color:var(--nv)">Online Invoice &amp; Payment</div><div class="teaser-d" style="color:var(--mt)">Look up and pay your invoice online using your email or invoice number.</div></div>
+        <div class="teaser rv d3" style="background:var(--bg2);border-color:var(--border)"><div class="teaser-badge" style="background:rgba(15,118,110,.12);color:var(--gd)">Coming Soon</div><div class="teaser-t" style="color:var(--nv)">Online Ordering</div><div class="teaser-d" style="color:var(--mt)">Order standard products directly with instant pricing and file upload.</div></div>
       </div>
     </div>
   </section>
@@ -781,17 +765,18 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
   <div class="contact-hero">
     <div style="max-width:var(--max);margin:0 auto">
       <div class="sec-label lt rv">Get in Touch</div>
-      <h1 class="sec-h lt rv d1" style="font-family:'Cormorant Garamond',serif;font-size:clamp(2.8rem,5vw,5rem)">Let's make something<br><em>great together.</em></h1>
+      <h1 class="sec-h lt rv d1" style="font-family:'Manrope',sans-serif;font-size:clamp(2.1rem,4vw,3.4rem)">Let's make something<br><em>great together.</em></h1>
       <p class="sec-p lt rv d2">Call or email Devorah and Berri directly — no call centre, no ticketing system. We respond quickly, quote honestly, and deliver on our promises.</p>
       <div class="contact-layout">
         <div>
-          <div class="ci"><div class="ci-label">Phone</div><div class="ci-val"><a href="tel:0414332990">0414 332 990</a></div></div>
-          <div class="ci"><div class="ci-label">Email</div><div class="ci-val">info@weisprinting.com.au</div></div>
-          <div class="ci"><div class="ci-label">Devorah direct</div><div class="ci-val">devorah@weisprinting.com.au</div></div>
-          <div class="ci"><div class="ci-label">Berri direct</div><div class="ci-val">berri@weisprinting.com.au</div></div>
+          <div class="ci"><div class="ci-label">Devorah Wajsbort · Owner</div><div class="ci-val"><a href="tel:+61414332990">0414 332 990</a></div></div>
+          <div class="ci"><div class="ci-label">Berri Wajsbort · Operations &amp; Client Support</div><div class="ci-val"><a href="tel:+61468827794">0468 827 794</a></div></div>
+          <div class="ci"><div class="ci-label">Email</div><div class="ci-val"><a href="mailto:weisprinting@gmail.com">weisprinting@gmail.com</a></div></div>
+          
+          
           <div class="ci"><div class="ci-label">Address</div><div class="ci-val">296 Orrong Road<br>Caulfield North VIC 3161</div></div>
-          <div class="ci"><div class="ci-label">Hours</div><div class="ci-val">Monday – Friday, 9:00am – 5:00pm<br><span style="font-size:.82rem;color:rgba(255,255,255,.35)">Closed Shabbat &amp; Jewish holidays</span></div></div>
-          <div class="ci"><div class="ci-label">ABN</div><div class="ci-val" style="font-size:.82rem">19 468 378 576</div></div>
+          <div class="ci"><div class="ci-label">Hours</div><div class="ci-val">Monday – Thursday, 9:00am – 5:00pm<br>Friday, 9:00am – 3:00pm<br><span style="font-size:.82rem;color:rgba(255,255,255,.35)">Closed Shabbat &amp; Jewish holidays</span></div></div>
+          
         </div>
         <div>
           <div style="font-size:.85rem;font-weight:500;color:rgba(255,255,255,.55);margin-bottom:1.2rem">Send us a quote request:</div>
@@ -801,7 +786,7 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
             <div class="form-row"><label>Phone (optional)</label><input type="tel" placeholder="04xx xxx xxx"></div>
             <div class="form-row"><label>What do you need printed?</label><select><option value="">Select product...</option><option>Business Cards</option><option>Letterheads / Stationery</option><option>Flyers &amp; Leaflets</option><option>Booklets &amp; Brochures</option><option>Bar / Bat Mitzvah Invitations</option><option>Wedding Invitations</option><option>Bentchers</option><option>Ketubah</option><option>Calendars</option><option>Newsletters / Community Print</option><option>Large Format / Banners</option><option>Other</option></select></div>
             <div class="form-row"><label>Tell us about your job</label><textarea placeholder="Quantities, sizes, paper stock, deadline, any other details..."></textarea></div>
-            <button type="submit" class="form-submit">Send Quote Request →</button>
+            <button type="submit" class="form-submit">Email This Request →</button>
             <div class="form-note" id="fnote"></div>
           </form>
         </div>
@@ -845,23 +830,19 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
         <div class="ft-col-h">Contact</div>
         <ul class="ft-links">
           <li><a href="tel:0414332990">0414 332 990</a></li>
-          <li><span>info@weisprinting.com.au</span></li>
+          <li><a href="mailto:weisprinting@gmail.com">weisprinting@gmail.com</a></li>
           <li><span>296 Orrong Road, Caulfield North VIC 3161</span></li>
-          <li style="margin-top:.5rem"><span>Mon–Fri 9am–5pm</span></li>
+          <li><a href="tel:+61468827794">0468 827 794</a></li>
+          <li style="margin-top:.5rem"><span>Mon–Thu 9am–5pm · Fri 9am–3pm</span></li>
         </ul>
       </div>
     </div>
     <div class="footer-btm">
-      <div class="ft-copy">&copy; 2024 Weis Printing Pty Ltd · ABN 19 468 378 576</div>
+      <div class="ft-copy">&copy; 2026 Weis Printing</div>
       <div class="ft-copy">Est. 1968 · Melbourne, Victoria</div>
     </div>
   </div>
 </footer>
-
-<!-- WHATSAPP -->
-<a class="wa" href="https://wa.me/610414332990" aria-label="Chat on WhatsApp">
-  <svg viewBox="0 0 24 24" width="26" height="26" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
-</a>
 
 <script>
 // Preloader
@@ -909,11 +890,11 @@ window.addEventListener('hashchange',function(){var h=location.hash.replace('#',
 // Contact form
 function subForm(e){
   e.preventDefault();
-  var n=document.getElementById('fnote');
-  n.style.color='var(--gd2)';
-  n.textContent="Thanks! We'll be in touch shortly with your quote.";
-  e.target.querySelectorAll('input,textarea,select').forEach(function(f){f.disabled=true});
-  e.target.querySelector('.form-submit').disabled=true;
+  var f=e.target.querySelectorAll('input,textarea,select');
+  var body='Name: '+f[0].value+'\nEmail: '+f[1].value+'\nPhone: '+f[2].value+'\nProduct: '+f[3].value+'\n\n'+f[4].value;
+  location.href='mailto:weisprinting@gmail.com?subject='+encodeURIComponent('Quote request from '+f[0].value)+'&body='+encodeURIComponent(body);
+  var n=document.getElementById('fnote');n.style.color='var(--gd2)';
+  n.textContent='Your email app should open with the request ready to send. If it does not, email weisprinting@gmail.com or call 0414 332 990.';
 }
 
 // ---- PRINT PREVIEW TOOL ----
