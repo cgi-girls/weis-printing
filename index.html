@@ -102,7 +102,8 @@ button{font-family:inherit;cursor:pointer}
 
 /* HERO */
 .hero{position:relative;min-height:100vh;display:flex;align-items:center;overflow:hidden;background:var(--nv) url(img/hero.jpg) center 40% / cover no-repeat}
-.hero-ov{position:absolute;inset:0;background:linear-gradient(105deg,rgba(13,17,32,.95) 0%,rgba(13,17,32,.92) 45%,rgba(13,17,32,.5) 100%)}
+.hero-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero-ov{position:absolute;inset:0;background:linear-gradient(105deg,rgba(13,17,32,.95) 0%,rgba(13,17,32,.82) 45%,rgba(13,17,32,.35) 100%)}
 .hero-content{position:relative;z-index:2;max-width:var(--max);margin:0 auto;padding:8rem max(1.5rem,env(safe-area-inset-left,0px)) 5rem;width:100%}
 .hero-eyebrow{font-size:.72rem;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--gd2);margin-bottom:1.4rem;display:flex;align-items:center;gap:.8rem}
 .hero-eyebrow::before{content:'';display:block;width:40px;height:1px;background:var(--gd2)}
@@ -339,7 +340,7 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
 <!-- NAV -->
 <nav id="nav">
   <div class="nav-inner">
-    <a href="javascript:void(0)" class="nlogo" onclick="goTo('home')">Weis<em>·</em>Printing</a>
+    <a href="javascript:void(0)" class="nlogo" onclick="goTo('home')">Weis Printing</a>
     <ul class="nlinks">
       <li>
         <button class="nb" onclick="goTo('services')">Services</button>
@@ -366,10 +367,11 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
 
   <!-- HERO -->
   <section class="hero">
+    <video class="hero-vid" autoplay muted loop playsinline preload="auto" poster="img/hero.jpg"><source src="img/press.mp4" type="video/mp4"></video>
     <div class="hero-ov"></div>
     <div class="hero-content">
       <div class="hero-eyebrow rv">Melbourne · Est. 1968</div>
-      <h1 class="hero-h rv d1">Behind every great<br>occasion, there's<br><em>Weis.</em></h1>
+      <h1 class="hero-h rv d1">Behind every great<br>occasion, there's<br><em>Weis Printing.</em></h1>
       <p class="hero-sub rv d2">Melbourne's family-owned print house for over 55 years. From boardroom stationery to Bar Mitzvah bentchers — precision printing for every occasion, delivered Australia-wide.</p>
       <div class="hero-btns rv d3">
         <button class="btn btn-gold" onclick="goTo('contact')">Get a Quote &rarr;</button>
@@ -429,8 +431,8 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
           </div>
         </div>
         <div class="serve-card rv d3" onclick="goTo('services')">
-          <div class="sc-img-grad">
-            <svg width="90" height="90" viewBox="0 0 90 90" fill="none"><rect x="10" y="8" width="30" height="40" rx="3" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/><rect x="50" y="18" width="30" height="55" rx="3" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.2)" stroke-width="1.5"/><rect x="20" y="52" width="40" height="25" rx="3" fill="rgba(255,255,255,.1)" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/></svg>
+          <div class="sc-img">
+            <img src="img/community.jpg" alt="Freshly printed booklets">
             <div class="sc-img-ov"></div>
             <div class="sc-label">
               <div class="sc-label-tag">Community &amp; Schools</div>
@@ -539,7 +541,7 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
         </div>
         <div class="tc rv d3">
           <div class="tc-stars">★★★★★</div>
-          <p class="tc-q">"Our shul has used Weis for years — newsletters, programs, benchers. Always on time, always professional, with real care for Hebrew."</p>
+          <p class="tc-q">"Our shul has used Weis Printing for years — newsletters, programs, benchers. Always on time, always professional, with real care for Hebrew."</p>
           <div><div class="tc-name">Rabbi S.L.</div><div class="tc-role">Melbourne Jewish Community</div></div>
         </div>
       </div>
@@ -764,7 +766,7 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
       </div>
       <div class="sep" style="margin:3rem 0"></div>
       <div class="sec-label rv">On the Horizon</div>
-      <h2 class="sec-h rv d1" style="max-width:500px">More ways to work with <em>Weis</em> — coming soon.</h2>
+      <h2 class="sec-h rv d1" style="max-width:500px">More ways to work with <em>Weis Printing</em> — coming soon.</h2>
       <div class="teaser-grid" style="margin-top:2rem">
         <div class="teaser rv d1" style="background:var(--bg2);border-color:var(--border)"><div class="teaser-badge" style="background:rgba(184,137,42,.12);color:var(--gd)">Coming Soon</div><div class="teaser-t" style="color:var(--nv)">Customer Portal</div><div class="teaser-d" style="color:var(--mt)">Track orders, reprint past jobs, store artwork, and manage your account.</div></div>
         <div class="teaser rv d2" style="background:var(--bg2);border-color:var(--border)"><div class="teaser-badge" style="background:rgba(184,137,42,.12);color:var(--gd)">Coming Soon</div><div class="teaser-t" style="color:var(--nv)">Online Invoice &amp; Payment</div><div class="teaser-d" style="color:var(--mt)">Look up and pay your invoice online using your email or invoice number.</div></div>
@@ -815,7 +817,7 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
   <div class="footer-inner">
     <div class="footer-top">
       <div>
-        <div class="ft-logo">Weis<em>·</em>Printing</div>
+        <div class="ft-logo">Weis Printing</div>
         <p class="ft-tagline">Melbourne's family-owned print house since 1968. Business stationery, Jewish occasions, and community printing.</p>
       </div>
       <div>
@@ -863,7 +865,7 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
 
 <script>
 // Preloader
-window.addEventListener('load',function(){setTimeout(function(){document.getElementById('preloader').classList.add('hidden')},2000)});
+setTimeout(function(){document.getElementById('preloader').classList.add('hidden')},2000);
 
 // Nav scroll + progress
 var nav=document.getElementById('nav'),lightPage=false;
