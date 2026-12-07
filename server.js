@@ -203,7 +203,7 @@ async function apiStripeHook(req, res) {
 // ---------- admin ----------
 const STATUSES = ['new', 'replied', 'quoted', 'in progress', 'done', 'spam'];
 function adminShell(title, body, s) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)} | Weis Printing admin</title>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" href="/img/favicon-32.png" type="image/png"><title>${esc(title)} | Weis Printing admin</title>
 <style>body{margin:0;font:15px/1.5 system-ui,Segoe UI,sans-serif;background:#F4F7F9;color:#111827}a{color:#0F766E}
 header{background:#0B1220;color:#fff;padding:.9rem 1.5rem;display:flex;gap:1.5rem;align-items:center;flex-wrap:wrap;border-bottom:4px solid #2DD4BF}
 header b{font-size:1.05rem}header a{color:#99F6E4;text-decoration:none;font-weight:600}header span{margin-left:auto;font-size:.85rem;color:#9aa4b2}
@@ -312,7 +312,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/index.html') { res.writeHead(301, { Location: '/' }); return res.end(); }
     if (pageMeta(slug)) return send(res, 200, sitePage(slug), { 'Cache-Control': 'no-cache' });
     // static files: only pages.js and anything under /img
-    if (p === '/pages.js' || /^\/img\/[\w\-./ ]+$/.test(p)) {
+    if (p === '/pages.js' || p === '/favicon.ico' || /^\/img\/[\w\-./ ]+$/.test(p)) {
       const file = path.join(ROOT, p);
       if (file.startsWith(ROOT + path.sep) && !p.includes('..') && fs.existsSync(file) && fs.statSync(file).isFile()) {
         const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', size = fs.statSync(file).size, range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
