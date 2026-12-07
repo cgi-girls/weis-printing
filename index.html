@@ -564,6 +564,13 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
 .rev-foot a{color:var(--gd);font-weight:600}
 @media(max-width:1024px){.rev-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){.rev-grid{grid-template-columns:1fr}}
+.story-text .sec-p{max-width:none}
+.story-facts{display:grid;gap:.8rem;margin-top:1.2rem}
+.story-facts div{background:#fff;border:1px solid var(--border);border-radius:12px;padding:1rem 1.3rem}
+.story-facts b{display:block;font-family:'Manrope',sans-serif;font-size:1.15rem;color:var(--nv)}
+.story-facts span{font-size:.85rem;color:var(--lt)}
+#page-story .about{align-items:start}
+@media(max-width:1250px){.nlinks>li>a,.nlinks>li>button.nb{padding:0 .6rem}}
 </style>
 
 <!-- PRELOADER -->
@@ -579,6 +586,7 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
   <button class="mob-link" onclick="goTo('services');cmob()">Services</button>
   <button class="mob-link" onclick="goTo('jewish');cmob()">Jewish Occasions</button>
   <button class="mob-link" onclick="goTo('work');cmob()">Our Work</button>
+  <button class="mob-link story-link" hidden onclick="goTo('story');cmob()">Our Story</button>
   <button class="mob-link" onclick="goTo('fileprep');cmob()">File Prep</button>
   <button class="mob-link" onclick="goTo('process');cmob()">How It Works</button>
   <button class="mob-link" onclick="goTo('contact');cmob()">Contact</button>
@@ -596,6 +604,7 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
       </li>
       <li><button class="nb" onclick="goTo('jewish')">Jewish Occasions</button><div class="drop" id="drop-occ"></div></li>
       <li><a href="javascript:void(0)" onclick="goTo('work')">Our Work</a></li>
+      <li class="story-link" hidden><a href="javascript:void(0)" onclick="goTo('story')">Our Story</a></li>
       <li><button class="nb" onclick="goTo('process')">Help</button><div class="drop"><a href="javascript:void(0)" onclick="goTo('process')">How It Works</a><a href="javascript:void(0)" onclick="goTo('fileprep')">File Prep</a></div></li>
       <li><a href="javascript:void(0)" class="nav-pay" onclick="goTo('pay')">Make a Payment</a></li>
       <li><a href="javascript:void(0)" class="nav-cta" onclick="goTo('contact')">Get a Quote</a></li>
@@ -1182,6 +1191,45 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
   </section>
 </div><!-- /page-estimate -->
 
+<!-- ============ PAGE: OUR STORY (draft: only shown when the server switches it on) ============ -->
+<div id="page-story" class="page" style="display:none">
+  <div class="proc-hero">
+    <div class="ink sm on-light"><i></i><i></i><i></i></div>
+    <div style="max-width:var(--max);margin:0 auto">
+      <div class="sec-label rv">Our Story</div>
+      <h1 class="sec-h rv d1" style="font-family:'Manrope',sans-serif;font-size:clamp(2.1rem,4vw,3.4rem)">A family print business<br><em>since 1968.</em></h1>
+      <p class="sec-p rv d2">Weis Printing has been part of Caulfield North for more than fifty years. It is still a family business, and you still deal with the family.</p>
+    </div>
+  </div>
+  <section class="sec">
+    <div class="sec-inner about">
+      <div class="story-text">
+        <h2 class="sec-h rv" style="font-size:clamp(1.5rem,2.4vw,2rem)">Who we are</h2>
+        <p class="sec-p rv d1">Weis Printing has been printing for Melbourne families, businesses, shuls and schools from Caulfield North since 1968.</p>
+        <p class="sec-p rv d1">The business is family-owned and run by Devorah and Berri Wajsbort. Devorah has more than 17 years in print and is closely involved in every job. When you call or walk in, you speak to the people who will actually look after your printing.</p>
+        <h2 class="sec-h rv" style="font-size:clamp(1.5rem,2.4vw,2rem);margin-top:2.4rem">What we print</h2>
+        <p class="sec-p rv d1">Some of our work is everyday business printing: business cards, letterheads, flyers, booklets and signs. A lot of it is for the moments that matter to a family: invitations for a bar or bas mitzvah or a wedding, bentchers for the table, a kesubah, welcome boards and name signs.</p>
+        <p class="sec-p rv d1">We print in Hebrew and in English, and we take the same care with both.</p>
+        <h2 class="sec-h rv" style="font-size:clamp(1.5rem,2.4vw,2rem);margin-top:2.4rem">How we work</h2>
+        <p class="sec-p rv d1">No job is too big or too small. Bring us a finished file or just an idea. We will tell you what it will cost, show you a proof, and print nothing until you are happy with it.</p>
+        <p class="sec-p rv d1">If you have a deadline, tell us. We will tell you honestly what we can do.</p>
+        <div class="hero-btns rv d2" style="margin-top:2rem">
+          <button class="btn btn-gold" onclick="goTo('contact')">Get in touch &rarr;</button>
+          <button class="btn btn-out-dark" onclick="goTo('work')">See our work</button>
+        </div>
+      </div>
+      <div>
+        <div class="about-logo rv d2"><img src="img/logo.png" alt="Weis Printing logo"></div>
+        <div class="story-facts rv d3">
+          <div><b>1968</b><span>Printing in Melbourne since</span></div>
+          <div><b>Caulfield North</b><span>296 Orrong Road</span></div>
+          <div><b>Family-owned</b><span>and family-run</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div><!-- /page-story -->
+
 <!-- ============ PAGE: OUR WORK ============ -->
 <div id="page-work" class="page" style="display:none">
   <div class="proc-hero">
@@ -1221,6 +1269,7 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
           <li><button onclick="goTo('services')">All Services</button></li>
           <li><button onclick="goTo('jewish')">Jewish Occasions</button></li>
           <li><button onclick="goTo('work')">Our Work</button></li>
+          <li class="story-link" hidden><button onclick="goTo('story')">Our Story</button></li>
           <li><button onclick="goTo('fileprep')">File Preparation</button></li>
           <li><button onclick="goTo('process')">How It Works</button></li>
           <li><button onclick="goTo('contact')">Contact &amp; Quote</button></li>
@@ -1273,14 +1322,17 @@ function tmob(){document.getElementById('mob').classList.toggle('open')}
 function cmob(){document.getElementById('mob').classList.remove('open')}
 
 // Page routing
-var pages=['home','services','jewish','fileprep','process','contact','estimate','work','pay','detail'];
+var pages=['home','services','jewish','fileprep','process','contact','estimate','work','pay','story','detail'];
+var STORY_ON=!!window.WP_STORY; // Our Story page: draft until the owners have read it
+if(STORY_ON)[].forEach.call(document.querySelectorAll('.story-link'),function(el){el.hidden=false});
 var SRV=!!window.WP_SERVER,firstNav=true;
 var ESTIMATE_ON=false; // estimator hidden until real prices are confirmed
 function goTo(name){
   if(name==='estimate'&&!ESTIMATE_ON)name='contact';
+  if(name==='story'&&!STORY_ON)name='home';
   var slug=name;
   if(DETAIL[name]){renderDetail(name);name='detail'}
-  else if(!(SRV&&firstNav)){document.title=(name==='pay'?'Make a Payment | ':name==='contact'?'Contact & Quotes | ':'')+'Weis Printing'+(name==='home'?' | Melbourne Print House | Est. 1968':'')}
+  else if(!(SRV&&firstNav)){document.title=(name==='pay'?'Make a Payment | ':name==='contact'?'Contact & Quotes | ':name==='story'?'Our Story | ':'')+'Weis Printing'+(name==='home'?' | Melbourne Print House | Est. 1968':'')}
   pages.forEach(function(p){
     var el=document.getElementById('page-'+p);
     if(el) el.style.display=(p===name)?'block':'none';
@@ -1290,7 +1342,7 @@ function goTo(name){
   else if(slug==='home'){history.replaceState(null,'',location.pathname)}else if(location.hash!=='#'+slug){location.hash=slug}
   firstNav=false;
   if(name==='pay')payInit();
-  lightPage=(name==='fileprep'||name==='process'||name==='estimate'||name==='work');
+  lightPage=(name==='fileprep'||name==='process'||name==='estimate'||name==='work'||name==='story');
   nav.classList.toggle('solid',lightPage||window.scrollY>60);
   revealInit();
 }
@@ -1366,6 +1418,9 @@ function payInit(){
   document.getElementById('pay-done').style.display=q.indexOf('done=1')>=0?'block':'none';
   document.getElementById('pay-cancel').style.display=q.indexOf('cancelled=1')>=0?'block':'none';
   document.getElementById('payform').style.display=q.indexOf('done=1')>=0?'none':'block';
+  try{var qs=new URLSearchParams(q),pf=document.getElementById('payform');
+    if(qs.get('invoice')&&!pf.invoice.value)pf.invoice.value=qs.get('invoice').slice(0,120);
+    if(qs.get('amount')&&!pf.amount.value&&/^\d+(\.\d{1,2})?$/.test(qs.get('amount'))){pf.amount.value=qs.get('amount');payTotal()}}catch(e){}
   if(!SRV||!window.WP_PAY){
     var n=document.getElementById('pnote');n.style.color='#FDE68A';
     n.textContent='Online payment is not switched on here yet. Please call us on 0414 332 990.';

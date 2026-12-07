@@ -11,6 +11,7 @@
 //   RESEND_API_KEY, MAIL_FROM, NOTIFY_EMAILS (comma separated)
 //   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
 //   GOOGLE_PLACES_KEY         optional; shows Google reviews on the home page (GOOGLE_PLACE_ID optional)
+//   DRAFT_FEATURES=1          show work in progress: the Our Story page and the jobs board in /admin
 //   GA_ID                     Google Analytics measurement id, e.g. G-XXXXXXX
 //   DEV_LOGIN=1               local testing only: sign in without Google on localhost
 'use strict';
@@ -28,6 +29,7 @@ const E = process.env;
 const ADMINS = (E.ADMIN_EMAILS || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
 const FEE_PCT = 0, FEE_FIX = 0;   // no card surcharge: customers pay the invoice amount only
 const MIN_PAY = 10, MAX_PAY = 20000;
+const DRAFT = E.DRAFT_FEATURES === '1' || E.DEV_LOGIN === '1';   // unfinished features stay off the live site
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 // Sign-in secret: use SESSION_SECRET if given, otherwise make one once and keep it beside the database.
@@ -63,6 +65,7 @@ const CORE = {
   contact: ['Contact & Quotes | Weis Printing', 'Call, email or send a quote request to Weis Printing, 296 Orrong Road, Caulfield North.'],
   pay: ['Make a Payment | Weis Printing', 'Pay a Weis Printing invoice securely by card.'],
 };
+if (DRAFT) CORE.story = ['Our Story | Weis Printing', 'Weis Printing is a family-owned print business in Caulfield North, Melbourne, printing since 1968.'];
 function pageMeta(slug) {
   if (CORE[slug]) return CORE[slug];
   const d = DETAIL[slug];
@@ -77,7 +80,7 @@ function sitePage(slug) {
   h = h.replace(/<title>.*?<\/title>/, `<title>${esc(title)}</title>`)
        .replace(/(<meta name="description" content=")[^"]*(")/, (m, a, b) => a + esc(desc) + b)
        .replace(/<meta name="robots"[^>]*>/, `<meta name="robots" content="${E.SITE_INDEX === '1' ? 'index, follow' : 'noindex, nofollow'}">`);
-  let head = `<base href="/"><script>window.WP_SERVER=1;window.WP_PAY=${E.STRIPE_SECRET_KEY ? 1 : 0};window.WP_FEE=${JSON.stringify([FEE_PCT, FEE_FIX])}</script>`;
+  let head = `<base href="/"><script>window.WP_SERVER=1;window.WP_PAY=${E.STRIPE_SECRET_KEY ? 1 : 0};window.WP_STORY=${DRAFT ? 1 : 0};window.WP_FEE=${JSON.stringify([FEE_PCT, FEE_FIX])}</script>`;
   if (site) head += `<link rel="canonical" href="${esc(site + '/' + slug)}">`;
   if (/^G-[A-Z0-9]+$/.test(E.GA_ID || '')) head += `<script async src="https://www.googletagmanager.com/gtag/js?id=${E.GA_ID}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${E.GA_ID}')</script>`;
   return h.replace('<head>', '<head>' + head);
@@ -192,6 +195,7 @@ async function apiStripeHook(req, res) {
     const row = db.prepare('SELECT * FROM payments WHERE stripe_session=?').get(s.id);
     if (row && row.status !== 'paid') {
       db.prepare("UPDATE payments SET status='paid', stripe_intent=?, paid_at=? WHERE id=?").run(String(s.payment_intent || ''), now(), row.id);
+      if (JOBS) JOBS.onPaid(row.invoice, row.amount_cents);
       sendMail(`Payment received: ${money(row.amount_cents)} for invoice ${row.invoice}`, `From: ${row.name} (${row.email})\nInvoice: ${row.invoice}\nAmount: ${money(row.amount_cents)}${row.fee_cents ? ' + ' + money(row.fee_cents) + ' card fee' : ''}\n\n${baseUrl(req)}/admin/payments`, row.email);
     }
   } else if (ev.type === 'checkout.session.expired' && s) {
@@ -214,7 +218,7 @@ th,td{text-align:left;padding:.65rem .8rem;border-bottom:1px solid #E9EEF2;verti
 .stats .card{margin:0}.stats b{display:block;font-size:1.7rem}pre{white-space:pre-wrap;font:inherit;margin:0}
 button,select,textarea,input{font:inherit}button{background:#0F766E;color:#fff;border:0;border-radius:6px;padding:.55rem 1.1rem;font-weight:600;cursor:pointer}textarea{width:100%;min-height:110px;box-sizing:border-box;padding:.6rem;border:1px solid #cbd5e1;border-radius:6px}select{padding:.45rem;border:1px solid #cbd5e1;border-radius:6px}
 .tabs a{display:inline-block;margin:0 .4rem .8rem 0;padding:.3rem .8rem;border-radius:20px;background:#fff;text-decoration:none;font-size:.85rem}.tabs a.on{background:#0F766E;color:#fff}</style></head><body>
-<header><b>Weis Printing admin</b>${s ? `<a href="/admin">Dashboard</a><a href="/admin/enquiries">Enquiries</a><a href="/admin/payments">Payments</a><a href="/" target="_blank">View site</a><span>${esc(s.email)} · <a href="/admin/logout">Sign out</a></span>` : ''}</header><main>${body}</main></body></html>`;
+<header><b>Weis Printing admin</b>${s ? `<a href="/admin">Dashboard</a><a href="/admin/enquiries">Enquiries</a>${JOBS ? JOBS.navLinks : ''}<a href="/admin/payments">Payments</a><a href="/" target="_blank">View site</a><span>${esc(s.email)} · <a href="/admin/logout">Sign out</a></span>` : ''}</header><main>${body}</main></body></html>`;
 }
 function startSession(req, res, email) {
   const body = Buffer.from(JSON.stringify({ email, exp: Date.now() + 12 * 3600e3 })).toString('base64url');
@@ -255,7 +259,7 @@ async function admin(req, res, url) {
 <div class="card"><b>${db.prepare('SELECT COUNT(*) n FROM enquiries WHERE created>?').get(week).n}</b>enquiries in the last 7 days</div>
 <div class="card"><b>${money(paid)}</b>paid online in the last 7 days</div>
 <div class="card"><b>${c('SELECT COUNT(*) n FROM enquiries')}</b>enquiries in total</div></div>
-<h2>Latest enquiries</h2>${enqTable(rows)}<p><a href="/admin/enquiries">All enquiries</a> · <a href="/admin/payments">All payments</a></p>`, s));
+${JOBS ? JOBS.dashCards() : ''}<h2>Latest enquiries</h2>${enqTable(rows)}<p><a href="/admin/enquiries">All enquiries</a> · <a href="/admin/payments">All payments</a></p>`, s));
   }
   if (p === '/admin/enquiries') {
     const f = url.searchParams.get('status') || '';
@@ -275,10 +279,11 @@ async function admin(req, res, url) {
     }
     const e = db.prepare('SELECT * FROM enquiries WHERE id=?').get(id);
     if (!e) return send(res, 404, adminShell('Not found', '<div class="card">No such enquiry.</div>', s));
+    const toJob = JOBS ? ` · <a href="/admin/job/new?enquiry=${e.id}">Turn into a job</a>` : '';
     const reply = isEmail(e.email) ? `<a href="mailto:${esc(e.email)}?subject=${encodeURIComponent('Your Weis Printing enquiry')}">Reply by email</a>` : '';
     return send(res, 200, adminShell('Enquiry', `<p><a href="/admin/enquiries">&larr; All enquiries</a></p><div class="card"><h1>${esc(e.name)} <span class="tag ${esc(e.status)}">${esc(e.status)}</span></h1>
 <p>${melb(e.created)} · ${esc(e.product || 'No product chosen')} · from the ${esc(e.source)} form</p>
-<p>${esc(e.email)} ${e.phone ? '· <a href="tel:' + esc(e.phone) + '">' + esc(e.phone) + '</a>' : ''} ${reply ? '· ' + reply : ''}</p><pre>${esc(e.message)}</pre></div>
+<p>${esc(e.email)} ${e.phone ? '· <a href="tel:' + esc(e.phone) + '">' + esc(e.phone) + '</a>' : ''} ${reply ? '· ' + reply : ''}${toJob}</p><pre>${esc(e.message)}</pre></div>
 <form class="card" method="post"><input type="hidden" name="csrf" value="${csrfOf(s)}"><p><label>Status <select name="status">${STATUSES.map(x => `<option${x === e.status ? ' selected' : ''}>${x}</option>`).join('')}</select></label></p>
 <p><label>Notes (only admins see these)<textarea name="notes">${esc(e.notes)}</textarea></label></p><button>Save</button></form>`, s));
   }
@@ -286,6 +291,7 @@ async function admin(req, res, url) {
     const rows = db.prepare('SELECT * FROM payments ORDER BY id DESC LIMIT 500').all();
     return send(res, 200, adminShell('Payments', `<h1>Payments</h1><p>Payments made through the website. Stripe remains the official record.</p><table><tr><th>When</th><th>Name</th><th>Invoice</th><th>Amount</th><th>Status</th></tr>${rows.map(r => `<tr><td>${melb(r.paid_at || r.created)}</td><td>${esc(r.name)}<br><small>${esc(r.email)}</small></td><td>${esc(r.invoice)}</td><td>${money(r.amount_cents)}${r.fee_cents ? '<br><small>+ ' + money(r.fee_cents) + ' fee</small>' : ''}</td><td><span class="tag ${esc(r.status)}">${esc(r.status)}</span></td></tr>`).join('') || '<tr><td colspan="5">No payments yet.</td></tr>'}</table>`, s));
   }
+  if (JOBS && await JOBS.route(req, res, url, s)) return;
   send(res, 404, adminShell('Not found', '<div class="card">Page not found.</div>', s));
 }
 function enqTable(rows) {
@@ -318,6 +324,9 @@ async function getReviews() {
   } catch (e) { console.error('[reviews]', e.message); }
   return revCache.data;
 }
+
+// ---------- jobs board and customers (work in progress, off unless DRAFT) ----------
+const JOBS = DRAFT ? require('./admin-jobs.js')({ db, esc, clean, send, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl }) : null;
 
 // ---------- router ----------
 const OLD = { '/contact-us': '/contact', '/payment': '/pay', '/print-setup-guide': '/fileprep', '/faq': '/process', '/areas-we-service': '/contact', '/estimate': '/contact' };
