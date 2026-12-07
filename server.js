@@ -10,7 +10,6 @@
 //   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ADMIN_EMAILS (comma separated)
 //   RESEND_API_KEY, MAIL_FROM, NOTIFY_EMAILS (comma separated)
 //   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
-//   CARD_FEE_PERCENT, CARD_FEE_FIXED   optional card surcharge, default 0
 //   GA_ID                     Google Analytics measurement id, e.g. G-XXXXXXX
 //   DEV_LOGIN=1               local testing only: sign in without Google on localhost
 'use strict';
@@ -27,7 +26,7 @@ const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
 const E = process.env;
 const SECRET = E.SESSION_SECRET || '';
 const ADMINS = (E.ADMIN_EMAILS || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
-const FEE_PCT = +(E.CARD_FEE_PERCENT || 0), FEE_FIX = +(E.CARD_FEE_FIXED || 0);
+const FEE_PCT = 0, FEE_FIX = 0;   // no card surcharge: customers pay the invoice amount only
 const MIN_PAY = 10, MAX_PAY = 20000;
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
