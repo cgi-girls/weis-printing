@@ -537,6 +537,13 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
 #lb img{max-width:min(92vw,1000px);max-height:80vh;border-radius:8px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
 #lb p{color:#fff;font-size:.9rem}
 @media(max-width:1024px){.work-grid{grid-template-columns:1fr 1fr}}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.pay-msg{background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.45);border-radius:var(--r);padding:1rem 1.2rem;margin-bottom:1.4rem;color:#fff;font-size:.92rem;line-height:1.6}
+.pay-msg.warn{background:rgba(250,204,21,.1);border-color:rgba(250,204,21,.45)}
+.pay-msg a{color:var(--gd3)}
+.pay-total{font-size:.88rem;color:rgba(255,255,255,.75);margin:0 0 1rem;min-height:1.3em}
+.pay-total b{color:#fff;font-size:1.05rem}
+.form-submit[disabled]{opacity:.6;cursor:wait}
 </style>
 
 <!-- PRELOADER -->
@@ -1077,12 +1084,13 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
         <div>
           <div style="font-size:.85rem;font-weight:500;color:rgba(255,255,255,.55);margin-bottom:1.2rem">Send us a quote request:</div>
           <form id="qform" onsubmit="subForm(event)">
-            <div class="form-row"><label>Your name</label><input type="text" placeholder="Full name"></div>
-            <div class="form-row"><label>Email address</label><input type="email" placeholder="your@email.com"></div>
-            <div class="form-row"><label>Phone (optional)</label><input type="tel" placeholder="04xx xxx xxx"></div>
-            <div class="form-row"><label>What do you need printed?</label><select><option value="">Select product...</option><option>Business Cards</option><option>Letterheads / Stationery</option><option>Flyers &amp; Leaflets</option><option>Booklets &amp; Brochures</option><option>Bar / Bas Mitzvah</option><option>Wedding Invitations</option><option>Bentchers</option><option>Kesubah</option><option>Sheva Brochos / L'chaim</option><option>Calendars</option><option>Newsletters / Community Print</option><option>Large Format / Banners</option><option>Other</option></select></div>
-            <div class="form-row"><label>Tell us about your job</label><textarea placeholder="Quantities, sizes, paper stock, deadline, any other details..."></textarea></div>
-            <button type="submit" class="form-submit">Email This Request →</button>
+            <div class="form-row"><label>Your name</label><input type="text" name="name" required placeholder="Full name"></div>
+            <div class="form-row"><label>Email address</label><input type="email" name="email" placeholder="your@email.com"></div>
+            <div class="form-row"><label>Phone</label><input type="tel" name="phone" placeholder="04xx xxx xxx"></div>
+            <div class="hp" aria-hidden="true"><label>Website</label><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+            <div class="form-row"><label>What do you need printed?</label><select name="product"><option value="">Select product...</option><option>Business Cards</option><option>Letterheads / Stationery</option><option>Flyers &amp; Leaflets</option><option>Booklets &amp; Brochures</option><option>Bar / Bas Mitzvah</option><option>Wedding Invitations</option><option>Bentchers</option><option>Kesubah</option><option>Sheva Brochos / L'chaim</option><option>Calendars</option><option>Newsletters / Community Print</option><option>Large Format / Banners</option><option>Other</option></select></div>
+            <div class="form-row"><label>Tell us about your job</label><textarea name="message" placeholder="Quantities, sizes, paper stock, deadline, any other details..."></textarea></div>
+            <button type="submit" class="form-submit">Send This Request →</button>
             <div class="form-note" id="fnote"></div>
           </form>
         </div>
@@ -1090,6 +1098,39 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
     </div>
   </div>
 </div><!-- /page-contact -->
+
+<!-- ============ PAGE: PAY ============ -->
+<div id="page-pay" class="page" style="display:none">
+  <div class="contact-hero">
+    <div class="ink sm"><i></i><i></i><i></i></div>
+    <div style="max-width:var(--max);margin:0 auto">
+      <div class="sec-label lt rv">Make a Payment</div>
+      <h1 class="sec-h lt rv d1" style="font-family:'Manrope',sans-serif;font-size:clamp(2.1rem,4vw,3.4rem)">Pay your <em>invoice.</em></h1>
+      <p class="sec-p lt rv d2">Enter the invoice number and the total from your Weis Printing invoice. You will be taken to a secure card page run by Stripe. We never see or store your card number.</p>
+      <div class="contact-layout">
+        <div>
+          <div class="pay-msg" id="pay-done" style="display:none"><strong>Thank you. Your payment went through.</strong><br>Stripe will email your receipt. If you have any questions, call us on <a href="tel:+61414332990">0414 332 990</a>.</div>
+          <div class="pay-msg warn" id="pay-cancel" style="display:none"><strong>The payment was not completed.</strong><br>Nothing was charged. You can try again below.</div>
+          <form id="payform" onsubmit="subPay(event)">
+            <div class="form-row"><label>Your name</label><input type="text" name="name" required placeholder="Full name"></div>
+            <div class="form-row"><label>Email address (for your receipt)</label><input type="email" name="email" required placeholder="your@email.com"></div>
+            <div class="form-row"><label>Phone</label><input type="tel" name="phone" placeholder="04xx xxx xxx"></div>
+            <div class="form-row"><label>Invoice number(s)</label><input type="text" name="invoice" required placeholder="e.g. 10452"></div>
+            <div class="form-row"><label>Total invoice amount (including GST)</label><input type="text" name="amount" inputmode="decimal" required placeholder="0.00" oninput="payTotal()"></div>
+            <div class="pay-total" id="pay-total"></div>
+            <button type="submit" class="form-submit">Continue to secure payment →</button>
+            <div class="form-note" id="pnote"></div>
+          </form>
+        </div>
+        <div>
+          <div class="ci"><div class="ci-label">Where to find your invoice number</div><div class="ci-val" style="font-size:1rem">It is at the top of the invoice we emailed you. Paying more than one invoice? Enter each number, separated by commas, and the combined total.</div></div>
+          <div class="ci"><div class="ci-label">Prefer to pay another way?</div><div class="ci-val" style="font-size:1rem">Call us and we will sort it out with you.</div></div>
+          <div class="ci"><div class="ci-label">Questions about an invoice</div><div class="ci-val"><a href="tel:+61414332990">0414 332 990</a></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- /page-pay -->
 
 <!-- ============ PAGE: ESTIMATE ============ -->
 <div id="page-estimate" class="page" style="display:none">
@@ -1165,6 +1206,7 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
           <li><button onclick="goTo('fileprep')">File Preparation</button></li>
           <li><button onclick="goTo('process')">How It Works</button></li>
           <li><button onclick="goTo('contact')">Contact &amp; Quote</button></li>
+          <li><button onclick="goTo('pay')">Make a Payment</button></li>
         </ul>
       </div>
       <div>
@@ -1213,17 +1255,21 @@ function tmob(){document.getElementById('mob').classList.toggle('open')}
 function cmob(){document.getElementById('mob').classList.remove('open')}
 
 // Page routing
-var pages=['home','services','jewish','fileprep','process','contact','estimate','work','detail'];
+var pages=['home','services','jewish','fileprep','process','contact','estimate','work','pay','detail'];
+var SRV=!!window.WP_SERVER,firstNav=true;
 function goTo(name){
   var slug=name;
   if(DETAIL[name]){renderDetail(name);name='detail'}
-  else{document.title='Weis Printing | Melbourne Print House | Est. 1968'}
+  else if(!(SRV&&firstNav)){document.title=(name==='pay'?'Make a Payment | ':name==='contact'?'Contact & Quotes | ':'')+'Weis Printing'+(name==='home'?' | Melbourne Print House | Est. 1968':'')}
   pages.forEach(function(p){
     var el=document.getElementById('page-'+p);
     if(el) el.style.display=(p===name)?'block':'none';
   });
   window.scrollTo({top:0,behavior:'smooth'});
-  if(slug==='home'){history.replaceState(null,'',location.pathname)}else if(location.hash!=='#'+slug){location.hash=slug}
+  if(SRV){var want='/'+(slug==='home'?'':slug);if(location.pathname!==want){history.pushState(null,'',want)}}
+  else if(slug==='home'){history.replaceState(null,'',location.pathname)}else if(location.hash!=='#'+slug){location.hash=slug}
+  firstNav=false;
+  if(name==='pay')payInit();
   lightPage=(name==='fileprep'||name==='process'||name==='estimate'||name==='work');
   nav.classList.toggle('solid',lightPage||window.scrollY>60);
   revealInit();
@@ -1239,18 +1285,58 @@ function revealInit(){
 
 // Load from hash
 pagesInit();
-var initHash=location.hash.replace('#','');
-goTo((pages.indexOf(initHash)>=0||DETAIL[initHash])?initHash:'home');
-window.addEventListener('hashchange',function(){var h=location.hash.replace('#','')||'home';if(pages.indexOf(h)>=0||DETAIL[h])goTo(h)});
+function curSlug(){var h=SRV?location.pathname.replace(/^\/+|\/+$/g,''):location.hash.replace('#','');return (h!=='detail'&&(pages.indexOf(h)>=0||DETAIL[h]))?h:'home'}
+goTo(curSlug());
+window.addEventListener(SRV?'popstate':'hashchange',function(){goTo(curSlug())});
 
-// Contact form
+// Contact form: saved to the dashboard and emailed when the server runs the site; opens an email on the static draft
+function formData(f){var o={};[].forEach.call(f.querySelectorAll('input,textarea,select'),function(el){if(el.name)o[el.name]=el.value});return o}
+function postJSON(url,data,ok,bad){
+  fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+    .then(function(r){return r.json().then(function(j){if(r.ok){ok(j)}else{bad(j.error||'Something went wrong.')}})})
+    .catch(function(){bad('We could not reach the server. Please call us on 0414 332 990.')});
+}
 function subForm(e){
   e.preventDefault();
-  var f=e.target.querySelectorAll('input,textarea,select');
-  var body='Name: '+f[0].value+'\nEmail: '+f[1].value+'\nPhone: '+f[2].value+'\nProduct: '+f[3].value+'\n\n'+f[4].value;
-  location.href='mailto:weisprinting@gmail.com?subject='+encodeURIComponent('Quote request from '+f[0].value)+'&body='+encodeURIComponent(body);
-  var n=document.getElementById('fnote');n.style.color='var(--gd2)';
-  n.textContent='Your email app should open with the request ready to send. If it does not, email weisprinting@gmail.com or call 0414 332 990.';
+  var f=e.target,d=formData(f),n=document.getElementById('fnote'),b=f.querySelector('.form-submit');
+  if(!SRV){
+    var body='Name: '+d.name+'\nEmail: '+d.email+'\nPhone: '+d.phone+'\nProduct: '+d.product+'\n\n'+d.message;
+    location.href='mailto:weisprinting@gmail.com?subject='+encodeURIComponent('Quote request from '+d.name)+'&body='+encodeURIComponent(body);
+    n.style.color='var(--gd2)';
+    n.textContent='Your email app should open with the request ready to send. If it does not, email weisprinting@gmail.com or call 0414 332 990.';
+    return;
+  }
+  d.source='contact';b.disabled=true;n.textContent='Sending...';
+  postJSON('/api/enquiry',d,function(){
+    f.reset();b.disabled=false;n.style.color='var(--gd2)';
+    n.textContent='Thank you. Your request has reached us and we will be in touch soon. For anything urgent, call 0414 332 990.';
+  },function(msg){b.disabled=false;n.style.color='#FCA5A5';n.textContent=msg});
+}
+
+// Payment page
+function payAmount(){var v=parseFloat(String(document.querySelector('#payform [name=amount]').value).replace(/[^0-9.]/g,''));return isFinite(v)?v:0}
+function payTotal(){
+  var a=payAmount(),fee=window.WP_FEE||[0,0],el=document.getElementById('pay-total');
+  if(!a){el.innerHTML='';return}
+  var f=(fee[0]||fee[1])?Math.round((a*fee[0]/100+fee[1])*100)/100:0;
+  el.innerHTML=(f?'Card fee: $'+f.toFixed(2)+' &nbsp;·&nbsp; ':'')+'Total to pay: <b>$'+(a+f).toFixed(2)+'</b>';
+}
+function payInit(){
+  var q=location.search;
+  document.getElementById('pay-done').style.display=q.indexOf('done=1')>=0?'block':'none';
+  document.getElementById('pay-cancel').style.display=q.indexOf('cancelled=1')>=0?'block':'none';
+  document.getElementById('payform').style.display=q.indexOf('done=1')>=0?'none':'block';
+  if(!SRV||!window.WP_PAY){
+    var n=document.getElementById('pnote');n.style.color='#FDE68A';
+    n.textContent='Online payment is not switched on here yet. Please call us on 0414 332 990.';
+  }
+}
+function subPay(e){
+  e.preventDefault();
+  var f=e.target,n=document.getElementById('pnote'),b=f.querySelector('.form-submit');
+  if(!SRV||!window.WP_PAY){payInit();return}
+  b.disabled=true;n.style.color='';n.textContent='Opening the secure payment page...';
+  postJSON('/api/pay',formData(f),function(j){location.href=j.url},function(msg){b.disabled=false;n.style.color='#FCA5A5';n.textContent=msg});
 }
 
 </script>
