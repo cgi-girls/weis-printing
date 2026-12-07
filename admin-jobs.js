@@ -301,7 +301,7 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
 <div class="card"><h1 style="margin-top:0">${esc(j.title)} <span class="tag ${tagClass(j.stage)}">${esc(j.stage)}</span></h1>
 <p>Job #${j.id}${j.pname ? ` · part of <a href="/admin/project/${j.project_id}"><b>${esc(j.pname)}</b></a>` : ''} · <a href="/admin/customer/${j.customer_id}">${esc(j.cname)}</a>${j.corg && j.corg !== j.cname ? ' · ' + esc(j.corg) : ''}${j.cphone ? ' · <a href="tel:' + esc(j.cphone) + '">' + esc(j.cphone) + '</a>' : ''}${j.cemail ? ' · <a href="mailto:' + esc(encodeURIComponent(j.cemail)) + '">' + esc(j.cemail) + '</a>' : ''}${j.assigned ? ' · looked after by ' + esc(j.assigned) : ''}${j.due ? ` · <b${late(j) ? ' style="color:#B91C1C"' : ''}>${late(j) ? 'Overdue, was due' : 'Due'} ${niceDate(j.due)}</b>` : ''}${j.enquiry_id ? ` · <a href="/admin/enquiry/${j.enquiry_id}">Original enquiry</a>` : ''}</p>
 ${steps}<p style="font-size:.85rem;color:#64748b;margin-top:-.5rem">${esc(STAGE_HELP[j.stage] || '')}</p>${move}</div>
-${alert}${jobForm(j, s)}${artCard}
+${alert}${jobForm(j, s)}${artCard}${c.order().card(j, s, req)}
 <div class="card"><h2 style="margin-top:0">Notes and history</h2><form method="post" class="row" style="margin-bottom:.8rem">${csrf}<input type="hidden" name="action" value="note"><input name="note" maxlength="2000" placeholder="Add a note, e.g. customer rang, wants gold foil" style="flex:1;min-width:220px;padding:.5rem .6rem;border:1px solid #cbd5e1;border-radius:6px"><button>Add note</button></form>
 <ul class="hist">${hist.map(h => `<li>${esc(h.text)}<small>${melb(h.at)}${h.who ? ' · ' + esc(h.who) : ''}</small></li>`).join('')}</ul></div>`, s);
       return true;

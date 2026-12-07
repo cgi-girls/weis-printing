@@ -94,3 +94,13 @@ Settings has a switch "Show the Need a hand? help box". It needs no key. Custome
 ### Checking attachments straight from Gmail
 
 On the Check artwork page, "Connect Gmail" links one inbox, read-only (the only permission asked for is `gmail.readonly`; the dashboard cannot send, delete or change email). Recent emails with attachments are then listed with a Check button beside each PDF or picture. The approval is stored encrypted in the database and can be removed with "Disconnect Gmail". Before it works on the live site, in the Google Cloud project `weis-printing`: switch on the Gmail API, add `https://weisprinting.com.au/admin/gmail/callback` as an authorised redirect address on the web client, and add the Gmail read-only scope to the consent screen. While the Google app is in testing mode the approval lapses every 7 days. Code: `gmail.js`.
+
+## Customer order page (private link per job)
+
+File: `orderlink.js`. On a job page, the "Customer page" card creates a private link (`/order/<32 random characters>`). Nothing is sent to the customer; staff copy the link or open a ready-to-send email draft and send it themselves.
+
+The customer sees: where the order is up to (Request received, Artwork and proof, Printing, Ready, Collected), the latest proof, an approve form (tick box plus typed name) and a box to ask for changes. When the job is invoiced and ready, a link to pay.
+
+Their answer goes into the job's history and is emailed to staff. Approving an older version, or approving twice, is refused. "Switch the link off" on the job page closes the page at once. The page is marked noindex and wrong links are rate limited.
+
+Staff upload a proof (PDF, JPG or PNG) from the same card; it becomes the next artwork version.

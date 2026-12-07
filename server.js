@@ -189,7 +189,7 @@ async function apiUpload(req, res) {
   json(res, 200, { token, name, size: buf.length });
 }
 setInterval(() => {                       // files that were uploaded but never sent with a request are removed after a day
-  try { for (const u of db.prepare('SELECT id, token FROM uploads WHERE enquiry_id IS NULL AND created<?').all(new Date(Date.now() - 24 * 3600e3).toISOString())) { fs.rmSync(path.join(UP_DIR, u.token), { force: true }); db.prepare('DELETE FROM uploads WHERE id=?').run(u.id); } } catch (e) { console.error('[uploads]', e.message); }
+  try { for (const u of db.prepare('SELECT id, token FROM uploads WHERE enquiry_id IS NULL AND job_id IS NULL AND created<?').all(new Date(Date.now() - 24 * 3600e3).toISOString())) { fs.rmSync(path.join(UP_DIR, u.token), { force: true }); db.prepare('DELETE FROM uploads WHERE id=?').run(u.id); } } catch (e) { console.error('[uploads]', e.message); }
 }, 3600e3).unref();
 const fileSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 function filesHtml(enquiryId) {
@@ -369,6 +369,7 @@ ${filesHtml(e.id)}${CHECK.script(s)}<form class="card" method="post"><input type
     const rows = db.prepare('SELECT * FROM payments ORDER BY id DESC LIMIT 500').all();
     return send(res, 200, adminShell('Payments', `<h1>Payments</h1><p>Payments made through the website. Stripe remains the official record.</p><table><tr><th>When</th><th>Name</th><th>Invoice</th><th>Amount</th><th>Status</th></tr>${rows.map(r => `<tr><td>${melb(r.paid_at || r.created)}</td><td>${esc(r.name)}<br><small>${esc(r.email)}</small></td><td>${esc(r.invoice)}</td><td>${money(r.amount_cents)}${r.fee_cents ? '<br><small>+ ' + money(r.fee_cents) + ' fee</small>' : ''}</td><td><span class="tag ${esc(r.status)}">${esc(r.status)}</span></td></tr>`).join('') || '<tr><td colspan="5">No payments yet.</td></tr>'}</table>`, s));
   }
+  if (await ORDER.adminRoute(req, res, url, s)) return;
   if (await GMAIL.route(req, res, url, s)) return;
   if (await CHECK.adminRoute(req, res, url, s)) return;
   if (await ASSIST.adminRoute(req, res, url, s)) return;
@@ -407,8 +408,9 @@ async function getReviews() {
 }
 
 // ---------- jobs board, customers, settings, Claude connector (staff only) ----------
-const JOBS = require('./admin-jobs.js')({ db, esc, clean, send, json, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl, sendMail, limited, ipOf, E, assist: () => ASSIST, check: () => CHECK });
+const JOBS = require('./admin-jobs.js')({ db, esc, clean, send, json, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl, sendMail, limited, ipOf, E, assist: () => ASSIST, check: () => CHECK, order: () => ORDER });
 const ASSIST = require('./assistant.js')({ db, esc, clean, json, readBody, limited, ipOf, E, DETAIL, safeEq, csrfOf, adminShell, send, baseUrl, melb, now, jobs: () => JOBS });
+const ORDER = require('./orderlink.js')({ db, esc, clean, send, json, readBody, safeEq, csrfOf, limited, ipOf, baseUrl, sendMail, melb, now, UP_DIR });
 const GMAIL = require('./gmail.js')({ db, E, SECRET, cookies, setCookie, baseUrl, safeEq, csrfOf, adminShell, send, esc, clean, readBody });
 const CHECK = require('./artcheck.js')({ db, esc, clean, json, readBody, limited, safeEq, csrfOf, adminShell, send, melb, now, UP_DIR, assist: () => ASSIST, gmail: GMAIL });
 
@@ -428,6 +430,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && p === '/api/stripe/webhook') return await apiStripeHook(req, res);
     if (p.startsWith('/mcp/')) return await JOBS.mcp(req, res, p);
     if (p === '/admin' || p.startsWith('/admin/')) return await admin(req, res, url);
+    if (p.startsWith('/order/')) return await ORDER.publicRoute(req, res, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
     if (OLD[p]) { res.writeHead(301, { Location: OLD[p] }); return res.end(); }
     if (p === '/robots.txt') return send(res, 200, E.SITE_INDEX === '1' ? `User-agent: *\nDisallow: /admin\nSitemap: ${baseUrl(req)}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n', { 'Content-Type': 'text/plain' });
