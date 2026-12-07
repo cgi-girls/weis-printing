@@ -11,7 +11,8 @@
 //   RESEND_API_KEY, MAIL_FROM, NOTIFY_EMAILS (comma separated)
 //   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
 //   GOOGLE_PLACES_KEY         optional; shows Google reviews on the home page (GOOGLE_PLACE_ID optional)
-//   DRAFT_FEATURES=1          show work in progress: the Our Story page and the jobs board in /admin
+//   DRAFT_FEATURES=1          show unfinished public pages (the Our Story page)
+//   MCP_TOKEN                 optional, 24+ characters; switches on the read-only Claude connector at /mcp/<token>
 //   GA_ID                     Google Analytics measurement id, e.g. G-XXXXXXX
 //   DEV_LOGIN=1               local testing only: sign in without Google on localhost
 'use strict';
@@ -218,7 +219,7 @@ th,td{text-align:left;padding:.65rem .8rem;border-bottom:1px solid #E9EEF2;verti
 .stats .card{margin:0}.stats b{display:block;font-size:1.7rem}pre{white-space:pre-wrap;font:inherit;margin:0}
 button,select,textarea,input{font:inherit}button{background:#0F766E;color:#fff;border:0;border-radius:6px;padding:.55rem 1.1rem;font-weight:600;cursor:pointer}textarea{width:100%;min-height:110px;box-sizing:border-box;padding:.6rem;border:1px solid #cbd5e1;border-radius:6px}select{padding:.45rem;border:1px solid #cbd5e1;border-radius:6px}
 .tabs a{display:inline-block;margin:0 .4rem .8rem 0;padding:.3rem .8rem;border-radius:20px;background:#fff;text-decoration:none;font-size:.85rem}.tabs a.on{background:#0F766E;color:#fff}</style></head><body>
-<header><b>Weis Printing admin</b>${s ? `<a href="/admin">Dashboard</a><a href="/admin/enquiries">Enquiries</a>${JOBS ? JOBS.navLinks : ''}<a href="/admin/payments">Payments</a><a href="/" target="_blank">View site</a><span>${esc(s.email)} · <a href="/admin/logout">Sign out</a></span>` : ''}</header><main>${body}</main></body></html>`;
+<header><b>Weis Printing admin</b>${s ? `<a href="/admin">Dashboard</a><a href="/admin/enquiries">Enquiries</a>${JOBS ? JOBS.navLinks : ''}<a href="/admin/payments">Payments</a>${JOBS ? JOBS.navEnd : ''}<a href="/" target="_blank">View site</a><span>${esc(s.email)} · <a href="/admin/logout">Sign out</a></span>` : ''}</header><main>${body}</main></body></html>`;
 }
 function startSession(req, res, email) {
   const body = Buffer.from(JSON.stringify({ email, exp: Date.now() + 12 * 3600e3 })).toString('base64url');
@@ -325,8 +326,8 @@ async function getReviews() {
   return revCache.data;
 }
 
-// ---------- jobs board and customers (work in progress, off unless DRAFT) ----------
-const JOBS = DRAFT ? require('./admin-jobs.js')({ db, esc, clean, send, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl }) : null;
+// ---------- jobs board, customers, settings, Claude connector (staff only) ----------
+const JOBS = require('./admin-jobs.js')({ db, esc, clean, send, json, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl, sendMail, limited, ipOf, E });
 
 // ---------- router ----------
 const OLD = { '/contact-us': '/contact', '/payment': '/pay', '/print-setup-guide': '/fileprep', '/faq': '/process', '/areas-we-service': '/contact', '/estimate': '/contact' };
@@ -340,6 +341,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && p === '/api/enquiry') return await apiEnquiry(req, res);
     if (req.method === 'POST' && p === '/api/pay') return await apiPay(req, res);
     if (req.method === 'POST' && p === '/api/stripe/webhook') return await apiStripeHook(req, res);
+    if (p.startsWith('/mcp/')) return await JOBS.mcp(req, res, p);
     if (p === '/admin' || p.startsWith('/admin/')) return await admin(req, res, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
     if (OLD[p]) { res.writeHead(301, { Location: OLD[p] }); return res.end(); }

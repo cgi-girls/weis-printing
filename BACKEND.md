@@ -1,0 +1,69 @@
+# Weis Printing back end: how it works
+
+Plain-language guide to the staff side of weisprinting.com.au. Written 7 December 2026.
+
+## Where it is
+
+- Staff sign in at **weisprinting.com.au/admin** with Google. Only the addresses on the admin list get in.
+- Customers never see any of this. The public site only talks to it in three places: the enquiry form, the pay page, and (when switched on) the reviews section.
+
+## The idea
+
+Everything hangs off one record: **the job**. A job belongs to a customer and moves through nine stages:
+
+`enquiry → quote sent → approved → artwork → proof sent → printing → ready → collected → paid`
+
+If the board is kept up to date, everything else (who to chase, what is owed, what to tell a caller) comes for free.
+
+## What is built
+
+| Page | What it does |
+|---|---|
+| Dashboard | Counts: new enquiries, open jobs, due this week, ready for pick-up, **printed with no invoice**, total invoiced and unpaid. |
+| Enquiries | Every website enquiry. One click turns an enquiry into a job. |
+| Jobs → Board | One column per stage. Overdue jobs are red. Filter by staff member, or search. |
+| Jobs → Invoice not sent | Jobs that are printed (ready or collected) with no invoice number recorded. This is the list that should always be empty. |
+| Jobs → Invoiced, not paid | Oldest first, with days waiting and the total owed. |
+| One job | Details, who looks after it, due date, quote, invoice number and amount, notes and full history. "Repeat this job" copies it for weekly and regular orders. |
+| Artwork versions (on each job) | One entry per version: what changed, a link to the email or file, an optional small picture. The latest is highlighted; one can be marked as the version the customer approved. |
+| Customers | Search by name, business, email or phone. Each customer shows their jobs, what they owe, and what they have paid online. |
+| Payments | Every payment made through the website pay page. |
+| Settings | Staff names, the morning summary switch, and a list of what is connected. |
+
+## How the pieces connect
+
+- **Website enquiry → job.** The enquiry is saved, emailed to staff, and can be turned into a job. The customer is matched by email or phone so one person does not become two records.
+- **Job marked ready → customer told → paid.** When a ready job has an invoice number and amount, the job page writes the "ready to collect" email and a payment link that opens the pay page already filled in. Staff send it from their own email. A payment reminder is written the same way.
+- **Customer pays online → job closes.** When Stripe confirms a payment, any job with that invoice number moves to "paid" by itself and the history says so.
+- **Morning summary.** Optional email to staff at 7 am, Sunday to Friday: overdue, due today, printed with no invoice, ready, unpaid. Off until switched on in Settings.
+- **Claude connector.** Optional. Lets a Claude account ask questions like "what is overdue?" or "what does Example School owe?". It can only read; it cannot change or send anything. It also holds the lookup the phone assistant will need: given a caller's number it returns who they are, their latest job and the likely reason for the call, and it gives the balance **only** when the number matches the customer record.
+
+## What never happens automatically
+
+- No email, text or call goes to a customer without a staff member pressing send in their own email.
+- No invoice is created. Invoices are still made wherever they are made today; the number and amount are typed into the job.
+- No prices are calculated or shown to customers.
+
+## Switches (Railway variables)
+
+| Variable | Effect |
+|---|---|
+| `DRAFT_FEATURES=1` | Shows unfinished public pages (currently the Our Story page). Leave off until the family has read them. |
+| `GOOGLE_PLACES_KEY` | Shows real Google reviews on the home page. |
+| `MCP_TOKEN` (24+ characters) | Switches on the Claude connector at `/mcp/<token>`. Treat the address like a password. |
+
+## Not built yet, and what each needs
+
+1. **Xero**: create the invoice the moment a job is marked ready; show bills owed. Needs someone with Xero access to approve the connection, and confirmation that the business does use Xero.
+2. **Email intake**: turn incoming customer emails into jobs and file artwork versions automatically. Needs agreed access to the mailbox, and a decision on which mailbox.
+3. **Phone assistant**: the lookup is ready; the phone side is separate.
+4. **Writing in Berri's or Devorah's voice**: needs samples of each person's sent emails.
+5. **Pricing**: needs the real price list, past invoices and supplier costs.
+6. **Pick-up texts or WhatsApp**: needs a decision on the sending number.
+
+## Files
+
+- `server.js`: the site server, enquiries, payments, sign-in.
+- `admin-jobs.js`: everything in this guide.
+- `index.html`, `pages.js`: the public site.
+- The database is one file on the server's storage volume (`/data/weis.db`).
