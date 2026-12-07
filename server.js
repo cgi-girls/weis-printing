@@ -10,6 +10,7 @@
 //   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ADMIN_EMAILS (comma separated)
 //   RESEND_API_KEY, MAIL_FROM, NOTIFY_EMAILS (comma separated)
 //   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
+//   GOOGLE_PLACES_KEY         optional; shows Google reviews on the home page (GOOGLE_PLACE_ID optional)
 //   GA_ID                     Google Analytics measurement id, e.g. G-XXXXXXX
 //   DEV_LOGIN=1               local testing only: sign in without Google on localhost
 'use strict';
@@ -291,6 +292,33 @@ function enqTable(rows) {
   return `<table><tr><th>When</th><th>Name</th><th>About</th><th>Message</th><th>Status</th></tr>${rows.map(e => `<tr><td>${melb(e.created)}</td><td><a href="/admin/enquiry/${e.id}">${esc(e.name)}</a><br><small>${esc(e.email || e.phone)}</small></td><td>${esc(e.product)}</td><td>${esc(String(e.message || '').slice(0, 110))}</td><td><span class="tag ${esc(e.status)}">${esc(e.status)}</span></td></tr>`).join('') || '<tr><td colspan="5">Nothing here yet.</td></tr>'}</table>`;
 }
 
+// ---------- Google reviews (official Places API), refreshed once a day ----------
+let revCache = { at: 0, id: '', data: { reviews: [] } };
+const DEV_REVIEWS = { url: '', reviews: [
+  { name: 'Sample Customer', stars: 5, when: '2 weeks ago', text: 'Sample review for the local preview only. The invitations arrived early and looked exactly like the proof.' },
+  { name: 'Example School', stars: 5, when: 'a month ago', text: 'Sample review for the local preview only. Our yearbooks were printed on time and the staff were easy to deal with.' },
+  { name: 'Test Family', stars: 5, when: '3 months ago', text: 'Sample review for the local preview only. Bentchers and table numbers for our simcha, all done in one visit.' }] };
+async function getReviews() {
+  if (!E.GOOGLE_PLACES_KEY) return E.DEV_LOGIN === '1' ? DEV_REVIEWS : { reviews: [] };
+  if (Date.now() - revCache.at < 24 * 3600e3) return revCache.data;
+  revCache.at = Date.now() - 23 * 3600e3;            // if this attempt fails, try again in an hour
+  try {
+    const H = { 'X-Goog-Api-Key': E.GOOGLE_PLACES_KEY, 'Content-Type': 'application/json' };
+    let id = E.GOOGLE_PLACE_ID || revCache.id;
+    if (!id) {
+      const s = await (await fetch('https://places.googleapis.com/v1/places:searchText', { method: 'POST', headers: { ...H, 'X-Goog-FieldMask': 'places.id' }, body: JSON.stringify({ textQuery: 'Weis Printing, 296 Orrong Rd, Caulfield North VIC' }) })).json();
+      id = s.places && s.places[0] && s.places[0].id;
+      if (!id) throw new Error('place not found');
+      revCache.id = id;
+    }
+    const d = await (await fetch('https://places.googleapis.com/v1/places/' + encodeURIComponent(id), { headers: { ...H, 'X-Goog-FieldMask': 'googleMapsUri,reviews' } })).json();
+    if (d.error) throw new Error(d.error.message);
+    const reviews = (d.reviews || []).filter(r => r.text && r.text.text).map(r => ({ name: clean(r.authorAttribution && r.authorAttribution.displayName, 80), stars: +r.rating || 5, when: clean(r.relativePublishTimeDescription, 40), text: clean(r.text.text, 1200) }));
+    revCache = { at: Date.now(), id, data: { reviews, url: clean(d.googleMapsUri, 300) } };
+  } catch (e) { console.error('[reviews]', e.message); }
+  return revCache.data;
+}
+
 // ---------- router ----------
 const OLD = { '/contact-us': '/contact', '/payment': '/pay', '/print-setup-guide': '/fileprep', '/faq': '/process', '/areas-we-service': '/contact', '/estimate': '/contact' };
 const server = http.createServer(async (req, res) => {
@@ -299,6 +327,7 @@ const server = http.createServer(async (req, res) => {
     let p = decodeURIComponent(url.pathname);
     if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
     if (p === '/health') return json(res, 200, { ok: true });
+    if (p === '/api/reviews') return json(res, 200, await getReviews());
     if (req.method === 'POST' && p === '/api/enquiry') return await apiEnquiry(req, res);
     if (req.method === 'POST' && p === '/api/pay') return await apiPay(req, res);
     if (req.method === 'POST' && p === '/api/stripe/webhook') return await apiStripeHook(req, res);
