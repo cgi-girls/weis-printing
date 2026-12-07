@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS assist_log(id INTEGER PRIMARY KEY AUTOINCREMENT, day 
 
   const ready = () => KEY().length > 0;
   const publicOn = () => ready() && getSet('assist_public') === '1';
+  const helpOn = () => getSet('help_public') === '1';                 // guided help box, no AI involved
+  const bubbleMode = () => publicOn() ? 1 : helpOn() ? 2 : 0;         // what the website shows: 0 nothing, 1 AI chat, 2 guided help
 
   // ---------- what the public assistant knows: the website's own words, nothing else ----------
   const KNOWLEDGE = (() => {
@@ -249,8 +251,8 @@ document.getElementById('ai-new').addEventListener('click',function(e){e.prevent
     if (url.pathname === '/admin/assistant/ask' && req.method === 'POST') { await apiStaff(req, res, s); return true; }
     return false;
   }
-  const usage = () => ({ ready: ready(), publicOn: publicOn(), model: MODEL, publicToday: usedToday('public'), staffToday: usedToday('staff'), dailyMax: DAILY_MAX,
+  const usage = () => ({ ready: ready(), publicOn: publicOn(), helpOn: helpOn(), model: MODEL, publicToday: usedToday('public'), staffToday: usedToday('staff'), dailyMax: DAILY_MAX,
     month: db.prepare("SELECT side, COUNT(*) n, COALESCE(SUM(tokens_in),0) i, COALESCE(SUM(tokens_out),0) o FROM assist_log WHERE day>=? GROUP BY side").all(melbDay().slice(0, 8) + '01') });
 
-  return { apiPublic, adminRoute, publicOn, ready, usage };
+  return { apiPublic, adminRoute, publicOn, helpOn, bubbleMode, ready, usage };
 };

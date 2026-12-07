@@ -82,3 +82,7 @@ One engine with two faces. Both are off until an Anthropic API key is set in Rai
 - `assistant.js`: the staff assistant and the customer chat bubble.
 - `index.html`, `pages.js`: the public site.
 - The database is one file on the server's storage volume (`/data/weis.db`).
+
+## The "Need a hand?" help box (no AI)
+
+Settings has a switch "Show the Need a hand? help box". It needs no key. Customers get fixed answers (hours and address, sending artwork, paying an invoice, kesubos) and a short set of questions that ends in a quote or call-back request, sent to you as an enquiry with any files they attach. If the AI chat switch is also on (and the key is set), customers get the AI chat instead. The fixed answers live in `index.html` (search for `var QA=`).

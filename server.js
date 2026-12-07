@@ -93,7 +93,7 @@ function sitePage(slug) {
        .replace(/(<meta property="og:description" content=")[^"]*(")/, (m, a, b) => a + esc(desc) + b)
        .replace(/(<meta property="og:url" content=")[^"]*(")/, (m, a, b) => a + esc((site || 'https://weisprinting.com.au') + '/' + slug) + b)
        .replace(/<meta name="robots"[^>]*>/, `<meta name="robots" content="${E.SITE_INDEX === '1' ? 'index, follow' : 'noindex, nofollow'}">`);
-  let head = `<base href="/"><script>window.WP_SERVER=1;window.WP_PAY=${E.STRIPE_SECRET_KEY ? 1 : 0};window.WP_STORY=${DRAFT ? 1 : 0};window.WP_ASSIST=${ASSIST && ASSIST.publicOn() ? 1 : 0};window.WP_FEE=${JSON.stringify([FEE_PCT, FEE_FIX])}</script>`;
+  let head = `<base href="/"><script>window.WP_SERVER=1;window.WP_PAY=${E.STRIPE_SECRET_KEY ? 1 : 0};window.WP_STORY=${DRAFT ? 1 : 0};window.WP_ASSIST=${ASSIST ? ASSIST.bubbleMode() : 0};window.WP_FEE=${JSON.stringify([FEE_PCT, FEE_FIX])}</script>`;
   if (site) head += `<link rel="canonical" href="${esc(site + '/' + slug)}">`;
   if (/^G-[A-Z0-9]+$/.test(E.GA_ID || '')) head += `<script async src="https://www.googletagmanager.com/gtag/js?id=${E.GA_ID}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${E.GA_ID}')</script>`;
   return h.replace('<head>', '<head>' + head);
@@ -173,7 +173,7 @@ async function apiEnquiry(req, res) {
 }
 async function apiUpload(req, res) {
   const sorry = 'Please email it to weisprinting@gmail.com instead.';
-  if (!ASSIST.publicOn()) return json(res, 404, { error: 'Not available.' });
+  if (!ASSIST.bubbleMode()) return json(res, 404, { error: 'Not available.' });
   if (limited('up:' + ipOf(req), 12, 10 * 60e3)) return json(res, 429, { error: 'That is a lot of files. ' + sorry });
   let name = ''; try { name = decodeURIComponent(String(req.headers['x-file-name'] || '')); } catch {}
   name = clean(name, 150).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_') || 'file';

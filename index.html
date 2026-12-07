@@ -1656,10 +1656,37 @@ function subPay(e){
   try{var s=JSON.parse(sessionStorage.getItem(K)||'null');if(s&&s.h){st=s;st.files=st.files||[];st.link=st.link||'';st.fnote=st.fnote||''}}catch(e){}
   function save(){try{sessionStorage.setItem(K,JSON.stringify(st))}catch(e){}}
   function escH(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-  var PAGES={'/contact':'contact page','/pay':'Make a Payment page','/fileprep':'File Prep page','/work':'Our Work page','/process':'How It Works page','/services':'services page','/jewish':'simcha printing page'};
+  var PAGES={'/contact':'contact page','/pay':'Make a Payment page','/fileprep':'File Prep page','/work':'Our Work page','/process':'How It Works page','/services':'services page','/jewish':'simcha printing page','/kesubah':'kesubah page'};
   function rich(t){return escH(t).replace(/(^|[\s(])(\/[a-z][a-z-]{2,30})(?=[\s).,;:!?]|$)/g,function(m,a,p){return a+'<a href="'+p+'" data-go="'+p.slice(1)+'">'+(PAGES[p]||p)+'</a>'}).replace(/0414 332 990/g,'<a href="tel:+61414332990">0414 332 990</a>')}
   function add(role,text){var m=document.createElement('div');m.className='as-m '+role;if(role==='a')m.innerHTML=rich(text);else m.textContent=text;log.appendChild(m);log.scrollTop=log.scrollHeight;return m}
   function chips(){var c=document.createElement('div');c.className='as-chips';c.id='as-chips';['Planning a simcha','Business printing','School or community','I just want a call back'].forEach(function(q){var b=document.createElement('button');b.type='button';b.textContent=q;b.onclick=function(){ask(q)};c.appendChild(b)});log.appendChild(c)}
+  var G=window.WP_ASSIST===2;   // guided help: fixed answers and a few questions, no AI
+  var QA={'Opening hours and address':'We are at 296 Orrong Road, Caulfield North. Open Monday to Thursday 9:00am to 5:00pm, and Friday 9:00am to 3:00pm. Closed Shabbos and Yom Tov. You can call us on 0414 332 990.',
+    'How do I send my artwork?':'Send what you have and we will tell you if anything needs fixing. You can attach a file here with the paperclip, or paste a Canva or Google Drive link when you send your request. The /fileprep has sizes and a free artwork checker.',
+    'Pay an invoice':'You can pay by card on the /pay. Have your invoice number and the amount ready.',
+    'Ordering a kesubah':'We set a kesubah from the text your Rabbi provides, and he checks the proof before anything is printed. It is best to start several weeks before the wedding. The /kesubah explains what to have ready.'};
+  var GS=[null,{q:'Happy to help with a quote. What is it for?',c:['Bar or bas mitzvah','Wedding','Another simcha','Business','School or community']},
+    {q:'What would you like printed? For example invitations, bentchers, business cards or flyers, and roughly how many. Type it below.',c:[]},
+    {q:'When do you need it by? Pick one, or type a date.',c:['This week','In 2 to 4 weeks','More than a month away','Not sure yet']},
+    {q:'Do you have artwork?',c:['Yes, it is ready','I have an example or a rough idea','I need it designed','Not sure']}];
+  var TOP=['Get a quote','Ask for a call back','Opening hours and address','How do I send my artwork?','Pay an invoice','Ordering a kesubah'];
+  function say(x){add('a',x);st.h.push({role:'assistant',text:x})}
+  function gchips(list){var o=document.getElementById('as-chips');if(o)o.remove();if(!list||!list.length)return;var c=document.createElement('div');c.className='as-chips';c.id='as-chips';list.forEach(function(q){var b=document.createElement('button');b.type='button';b.textContent=q;b.onclick=function(){ask(q)};c.appendChild(b)});log.appendChild(c);log.scrollTop=log.scrollHeight}
+  function gnow(){var g=st.g||{};return g.step?GS[g.step].c:(st.card&&!st.sent?[]:TOP)}
+  function guide(q){
+    var ch=document.getElementById('as-chips');if(ch)ch.remove();
+    add('u',q);st.h.push({role:'user',text:q});ta.value='';ta.style.height='';
+    var g=st.g=st.g||{step:0};
+    if(g.step){
+      if(g.step===1)g.purpose=q;else if(g.step===2)g.items=q;else if(g.step===3)g.needed=q;else g.art=q;
+      if(g.step<4){g.step++;say(GS[g.step].q)}
+      else{g.step=0;st.card={purpose:g.purpose,items:[g.items],needed_by:g.needed,artwork:g.art,action:'quote'};st.sent=false;say('Thank you. Check the summary below, add your name and how to reach you, attach anything that helps, and press send. The team will come back to you with a quote.')}
+    }else if(q==='Get a quote'){g.step=1;say(GS[1].q)}
+    else if(q==='Ask for a call back'){st.card={text:'Please call me about: ',action:'callback'};st.sent=false;say('No problem. Add your name and number below, with a line about what it is for, and press send.')}
+    else if(QA[q]){say(QA[q])}
+    else{st.card={text:q,action:'quote'};st.sent=false;say('Thanks. The team can answer that. Add your name and how to reach you below and press send, or call us on 0414 332 990.')}
+    save();card();gchips(gnow());
+  }
   function summaryText(c){var l=['For: '+c.purpose];if(c.items&&c.items.length)l.push('Wanted:\n'+c.items.map(function(i){return '- '+i}).join('\n'));l.push('Needed by: '+c.needed_by);l.push('Artwork: '+c.artwork);if(c.notes)l.push('Notes: '+c.notes);return l.join('\n')}
   function card(){
     var old=document.getElementById('as-card');if(old)old.remove();
@@ -1683,12 +1710,12 @@ function subPay(e){
       if(link&&!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(link)){n.style.color='#991B1B';n.textContent='That link does not look right. Paste the full link, or leave it empty.';return}
       if(upl){n.style.color='#991B1B';n.textContent='A file is still uploading. Try again in a moment.';return}
       var extra='';if(st.files.length)extra+='\nFiles attached: '+st.files.map(function(f){return f.name}).join(', ');if(link)extra+='\nLink: '+link;if(c.fnote.value.trim())extra+='\nNote about files or link: '+c.fnote.value.trim();
-      var talk=st.h.map(function(m){return (m.role==='user'?'Customer: ':'Assistant: ')+m.text}).join('\n');
-      var msg=(act==='callback'?'Please call me back.\n\n':'Please send me a quote.\n\n')+c.summary.value.trim()+(extra?'\n'+extra:'')+'\n\n--- Chat with the website assistant ---\n';
+      var talk=st.h.map(function(m){return (m.role==='user'?'Customer: ':(G?'Website: ':'Assistant: '))+m.text}).join('\n');
+      var msg=(act==='callback'?'Please call me back.\n\n':'Please send me a quote.\n\n')+c.summary.value.trim()+(extra?'\n'+extra:'')+(G?'\n\n--- From the website help box (no AI) ---\n':'\n\n--- Chat with the website assistant ---\n');
       msg+=talk.slice(-Math.max(0,4900-msg.length));
       b.disabled=true;n.style.color='';n.textContent='Sending...';
-      fetch('/api/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:c.name.value,phone:c.phone.value,email:c.email.value,website:c.website.value,product:act==='callback'?'Assistant: call back':'Assistant: quote request',message:msg,source:'assistant',files:st.files.map(function(f){return f.token})})})
-        .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Something went wrong.');st.sent=true;st.sentFiles=st.files.length;st.files=[];st.link='';st.fnote='';save();card()})})
+      fetch('/api/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:c.name.value,phone:c.phone.value,email:c.email.value,website:c.website.value,product:(G?'Website help: ':'Assistant: ')+(act==='callback'?'call back':'quote request'),message:msg,source:'assistant',files:st.files.map(function(f){return f.token})})})
+        .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Something went wrong.');st.sent=true;st.sentFiles=st.files.length;st.files=[];st.link='';st.fnote='';save();card();if(G)gchips(gnow())})})
         .catch(function(err){b.disabled=false;n.style.color='#991B1B';n.textContent=(err&&err.message&&err.message!=='Failed to fetch')?err.message:'We could not send that. Please try again or call us on 0414 332 990.'});
     };
     log.appendChild(c);log.scrollTop=log.scrollHeight;
@@ -1717,12 +1744,14 @@ function subPay(e){
     });fin.value='';
   }
   function draw(){
-    log.innerHTML='';add('a',"Hi, I'm the Weis Printing virtual assistant. Tell me what you're after, or pick one of these to get started.");
-    if(!st.h.length)chips();
-    st.h.forEach(function(m){var a=/^\(I attached a file: (.*)\)$/.exec(m.text);add(m.role==='user'?'u':'a',a?'Attached: '+a[1]:m.text)});card();
+    log.innerHTML='';add('a',G?"Hi, welcome to Weis Printing. Pick a question below, or type what you need and we will pass it to the team.":"Hi, I'm the Weis Printing virtual assistant. Tell me what you're after, or pick one of these to get started.");
+    if(!st.h.length&&!G)chips();
+    st.h.forEach(function(m){var a=/^\(I attached a file: (.*)\)$/.exec(m.text);add(m.role==='user'?'u':'a',a?'Attached: '+a[1]:m.text)});card();if(G)gchips(gnow());
   }
   function ask(q){
-    q=(q||'').trim();if(!q||busy)return;busy=true;
+    q=(q||'').trim();if(!q||busy)return;
+    if(G){guide(q);return}
+    busy=true;
     var ch=document.getElementById('as-chips');if(ch)ch.remove();
     add('u',q);st.h.push({role:'user',text:q});save();ta.value='';ta.style.height='';
     var w=add('w','Typing...');form.querySelector('button').disabled=true;
@@ -1738,6 +1767,8 @@ function subPay(e){
   }
   function open(){tip.style.display='none';st.tip=true;save();pan.classList.add('on');btn.style.display='none';draw();if(window.innerWidth>560)ta.focus()}
   function close(){pan.classList.remove('on');btn.style.display='flex'}
+  if(G){tip.lastChild.textContent='Quick answers, or tell us what you need and we will get back to you.';tip.querySelector('b').textContent='Hi, need a hand with printing?';
+    var hd=pan.querySelector('.as-hd');hd.querySelector('b').textContent='Weis Printing help';hd.querySelector('span').textContent='Quick answers, quotes and call backs.';pan.setAttribute('aria-label','Weis Printing help')}
   btn.style.display='flex';
   btn.onclick=open;document.getElementById('as-x').onclick=close;
   tip.onclick=function(e){if(e.target.tagName==='BUTTON'){tip.style.display='none';st.tip=true;save();e.stopPropagation()}else open()};

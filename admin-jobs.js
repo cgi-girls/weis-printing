@@ -377,6 +377,7 @@ ${jobTable(js)}
           putSet('staff', clean(f.get('staff'), 300) || 'Devorah, Berri');
           putSet('digest_on', f.get('digest_on') === '1' ? '1' : '0');
           putSet('assist_public', f.get('assist_public') === '1' ? '1' : '0');
+          putSet('help_public', f.get('help_public') === '1' ? '1' : '0');
         } else if (a === 'test') {
           const ok = await sendMail('Weis Printing: today\'s jobs (test)', summary(baseUrl(req)).text);
           putSet('digest_test', (ok ? 'Sent ' : 'Could not send ') + melb(now()));
@@ -392,6 +393,7 @@ ${jobTable(js)}
 <label>Staff names for "Looked after by" (separate with commas) <input name="staff" value="${esc(staff().join(', '))}"></label>
 <div><label class="tick"><input type="checkbox" name="digest_on" value="1"${getSet('digest_on') === '1' ? ' checked' : ''}> Email a morning summary of jobs at 7 am, Sunday to Friday</label><p style="font-size:.82rem;color:#64748b;margin:.3rem 0 0">Goes to the same address as website enquiries${E.NOTIFY_EMAILS ? ' (' + esc(E.NOTIFY_EMAILS) + ')' : ''}. Staff only, never customers.</p></div>
 </div>
+<div style="margin-top:1rem"><label class="tick"><input type="checkbox" name="help_public" value="1"${getSet('help_public') === '1' ? ' checked' : ''}> Show the "Need a hand?" help box to customers on the website (no AI)</label><p style="font-size:.82rem;color:#64748b;margin:.3rem 0 0">Fixed answers (hours, artwork, paying, kesubos) and a few questions that end in a quote or call-back request sent to you as an enquiry, with any files the customer attaches. If the AI chat below is also on, customers get the AI chat instead.</p></div>
 <div style="margin-top:1rem"><label class="tick"><input type="checkbox" name="assist_public" value="1"${getSet('assist_public') === '1' ? ' checked' : ''}${AI.ready ? '' : ' disabled'}> Show the assistant chat bubble to customers on the website</label><p style="font-size:.82rem;color:#64748b;margin:.3rem 0 0">${AI.ready ? `It answers from what is on the website, never gives prices, and offers to send the customer's request to you as an enquiry. Limit: ${AI.dailyMax} customer messages a day. This month: ${aiUse('public')} customer messages, ${aiUse('staff')} staff messages.` : 'Needs the assistant key first (see below). Try the staff assistant yourself before switching this on.'}</p></div>
 <p><button>Save</button></p></form>
 <form class="card row" method="post">${csrf}<input type="hidden" name="action" value="test"><button class="ghost">Send the summary now as a test</button><span style="font-size:.85rem;color:#64748b">${esc(getSet('digest_test'))}</span></form>
