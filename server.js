@@ -195,7 +195,7 @@ const fileSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(
 function filesHtml(enquiryId) {
   const rows = db.prepare('SELECT * FROM uploads WHERE enquiry_id=? ORDER BY id').all(enquiryId);
   if (!rows.length) return '';
-  return `<div class="card"><h2 style="margin-top:0">Files from the customer</h2><div style="display:flex;flex-wrap:wrap;gap:.8rem">${rows.map(u => `<a href="/admin/file/${u.id}" style="display:block;width:150px;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff">${UP_INLINE[u.ext] ? `<img src="/admin/file/${u.id}?view=1" alt="" loading="lazy" style="display:block;width:100%;height:110px;object-fit:cover">` : `<div style="height:110px;display:flex;align-items:center;justify-content:center;background:#F1F5F9;font-weight:700;color:#0F766E;font-size:1.1rem">${esc(u.ext.toUpperCase())}</div>`}<div style="padding:.5rem .6rem;font-size:.8rem;overflow-wrap:anywhere"><b>${esc(u.name)}</b><br><span style="color:#64748b">${fileSize(u.size)} · download</span></div></a>`).join('')}</div><p style="font-size:.8rem;color:#64748b;margin:.7rem 0 0">Only signed-in staff can open these. Files come from the public website, so open them with the usual care.</p></div>`;
+  return `<div class="card"><h2 style="margin-top:0">Files from the customer</h2><div style="display:flex;flex-wrap:wrap;gap:.8rem">${rows.map(u => `<div style="width:150px"><a href="/admin/file/${u.id}" style="display:block;width:150px;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff">${UP_INLINE[u.ext] ? `<img src="/admin/file/${u.id}?view=1" alt="" loading="lazy" style="display:block;width:100%;height:110px;object-fit:cover">` : `<div style="height:110px;display:flex;align-items:center;justify-content:center;background:#F1F5F9;font-weight:700;color:#0F766E;font-size:1.1rem">${esc(u.ext.toUpperCase())}</div>`}<div style="padding:.5rem .6rem;font-size:.8rem;overflow-wrap:anywhere"><b>${esc(u.name)}</b><br><span style="color:#64748b">${fileSize(u.size)} · download</span></div></a>${CHECK.canCheck(u.ext) ? '<div style="margin-top:.4rem">' + CHECK.button('upload', u.id) + '</div>' : ''}</div>`).join('')}</div><p style="font-size:.8rem;color:#64748b;margin:.7rem 0 0">Only signed-in staff can open these. Files come from the public website, so open them with the usual care.</p></div>`;
 }
 const feeFor = cents => (FEE_PCT || FEE_FIX) ? Math.round(cents * FEE_PCT / 100 + FEE_FIX * 100) : 0;
 async function apiPay(req, res) {
@@ -248,7 +248,7 @@ async function apiStripeHook(req, res) {
 
 // ---------- admin ----------
 const STATUSES = ['new', 'replied', 'quoted', 'in progress', 'done', 'spam'];
-const ADMIN_NAV = [['/admin', 'Dashboard'], ['/admin/assistant', 'Assistant'], ['/admin/jobs', 'Jobs'], ['/admin/projects', 'Projects'], ['/admin/customers', 'Customers'], ['/admin/enquiries', 'Enquiries'], ['/admin/payments', 'Payments in'], ['/admin/bills', 'Bills to pay'], ['/admin/reports', 'Reports'], ['/admin/settings', 'Settings']];
+const ADMIN_NAV = [['/admin', 'Dashboard'], ['/admin/assistant', 'Assistant'], ['/admin/check', 'Check artwork'], ['/admin/jobs', 'Jobs'], ['/admin/projects', 'Projects'], ['/admin/customers', 'Customers'], ['/admin/enquiries', 'Enquiries'], ['/admin/payments', 'Payments in'], ['/admin/bills', 'Bills to pay'], ['/admin/reports', 'Reports'], ['/admin/settings', 'Settings']];
 const ADMIN_CSS = `:root{--nv:#0B1220;--tl:#0F766E;--tl2:#2DD4BF;--bg:#F3F6F9;--line:#E3E9EF;--mt:#5B6777;--ink:#111827}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 'DM Sans',system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}a{color:var(--tl)}
 h1,h2,h3,.brand,.stats b{font-family:'Manrope',system-ui,sans-serif}h1{font-size:1.5rem;margin:.2rem 0 1rem;letter-spacing:-.01em}h2{font-size:1.05rem;margin:1.6rem 0 .7rem}
@@ -362,13 +362,14 @@ ${JOBS ? JOBS.dashCards() : ''}<h2>Latest enquiries</h2>${enqTable(rows)}<p><a h
     return send(res, 200, adminShell('Enquiry', `<p><a href="/admin/enquiries">&larr; All enquiries</a></p><div class="card"><h1>${esc(e.name)} <span class="tag ${esc(e.status)}">${esc(e.status)}</span></h1>
 <p>${melb(e.created)} · ${esc(e.product || 'No product chosen')} · from the ${esc(e.source)} form</p>
 <p>${esc(e.email)} ${e.phone ? '· <a href="tel:' + esc(e.phone) + '">' + esc(e.phone) + '</a>' : ''} ${reply ? '· ' + reply : ''}${toJob}</p><pre>${esc(e.message).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)}</pre></div>
-${filesHtml(e.id)}<form class="card" method="post"><input type="hidden" name="csrf" value="${csrfOf(s)}"><p><label>Status <select name="status">${STATUSES.map(x => `<option${x === e.status ? ' selected' : ''}>${x}</option>`).join('')}</select></label></p>
+${filesHtml(e.id)}${CHECK.script(s)}<form class="card" method="post"><input type="hidden" name="csrf" value="${csrfOf(s)}"><p><label>Status <select name="status">${STATUSES.map(x => `<option${x === e.status ? ' selected' : ''}>${x}</option>`).join('')}</select></label></p>
 <p><label>Notes (only admins see these)<textarea name="notes">${esc(e.notes)}</textarea></label></p><button>Save</button></form>`, s));
   }
   if (p === '/admin/payments') {
     const rows = db.prepare('SELECT * FROM payments ORDER BY id DESC LIMIT 500').all();
     return send(res, 200, adminShell('Payments', `<h1>Payments</h1><p>Payments made through the website. Stripe remains the official record.</p><table><tr><th>When</th><th>Name</th><th>Invoice</th><th>Amount</th><th>Status</th></tr>${rows.map(r => `<tr><td>${melb(r.paid_at || r.created)}</td><td>${esc(r.name)}<br><small>${esc(r.email)}</small></td><td>${esc(r.invoice)}</td><td>${money(r.amount_cents)}${r.fee_cents ? '<br><small>+ ' + money(r.fee_cents) + ' fee</small>' : ''}</td><td><span class="tag ${esc(r.status)}">${esc(r.status)}</span></td></tr>`).join('') || '<tr><td colspan="5">No payments yet.</td></tr>'}</table>`, s));
   }
+  if (await CHECK.adminRoute(req, res, url, s)) return;
   if (await ASSIST.adminRoute(req, res, url, s)) return;
   if (JOBS && await JOBS.route(req, res, url, s)) return;
   send(res, 404, adminShell('Not found', '<div class="card">Page not found.</div>', s));
@@ -405,8 +406,9 @@ async function getReviews() {
 }
 
 // ---------- jobs board, customers, settings, Claude connector (staff only) ----------
-const JOBS = require('./admin-jobs.js')({ db, esc, clean, send, json, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl, sendMail, limited, ipOf, E, assist: () => ASSIST });
+const JOBS = require('./admin-jobs.js')({ db, esc, clean, send, json, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl, sendMail, limited, ipOf, E, assist: () => ASSIST, check: () => CHECK });
 const ASSIST = require('./assistant.js')({ db, esc, clean, json, readBody, limited, ipOf, E, DETAIL, safeEq, csrfOf, adminShell, send, baseUrl, melb, now, jobs: () => JOBS });
+const CHECK = require('./artcheck.js')({ db, esc, clean, json, readBody, limited, safeEq, csrfOf, adminShell, send, melb, now, UP_DIR, assist: () => ASSIST });
 
 // ---------- router ----------
 const OLD = { '/contact-us': '/contact', '/payment': '/pay', '/print-setup-guide': '/fileprep', '/faq': '/process', '/areas-we-service': '/contact', '/estimate': '/contact' };

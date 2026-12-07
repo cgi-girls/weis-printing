@@ -254,5 +254,5 @@ document.getElementById('ai-new').addEventListener('click',function(e){e.prevent
   const usage = () => ({ ready: ready(), publicOn: publicOn(), helpOn: helpOn(), model: MODEL, publicToday: usedToday('public'), staffToday: usedToday('staff'), dailyMax: DAILY_MAX,
     month: db.prepare("SELECT side, COUNT(*) n, COALESCE(SUM(tokens_in),0) i, COALESCE(SUM(tokens_out),0) o FROM assist_log WHERE day>=? GROUP BY side").all(melbDay().slice(0, 8) + '01') });
 
-  return { apiPublic, adminRoute, publicOn, helpOn, bubbleMode, ready, usage };
+  return { apiPublic, adminRoute, publicOn, helpOn, bubbleMode, ready, usage, callClaude, record, textOf };
 };

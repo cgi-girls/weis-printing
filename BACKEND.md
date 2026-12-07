@@ -86,3 +86,7 @@ One engine with two faces. Both are off until an Anthropic API key is set in Rai
 ## The "Need a hand?" help box (no AI)
 
 Settings has a switch "Show the Need a hand? help box". It needs no key. Customers get fixed answers (hours and address, sending artwork, paying an invoice, kesubos) and a short set of questions that ends in a quote or call-back request, sent to you as an enquiry with any files they attach. If the AI chat switch is also on (and the key is set), customers get the AI chat instead. The fixed answers live in `index.html` (search for `var QA=`).
+
+## Check artwork (AI first pass)
+
+"Check artwork" in the menu: drop a PDF, JPG or PNG and the checker lists spelling mistakes, dates and names that do not agree, things that look missing and printing problems, plus questions to ask the customer. The same "Check for mistakes" button sits beside files a customer sent with an enquiry and beside artwork versions on a job (where the job details are compared too). It only makes a list; it never changes a file, emails anyone or approves anything. Needs `ANTHROPIC_API_KEY`. Code: `artcheck.js`.
