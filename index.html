@@ -1442,3 +1442,118 @@ function subPay(e){
 }
 
 </script>
+<!-- Assistant chat bubble. Only appears when the server switches it on (window.WP_ASSIST). -->
+<style>
+#as-btn{position:fixed;right:max(1rem,env(safe-area-inset-right,0px));bottom:calc(1rem + env(safe-area-inset-bottom,0px));z-index:9000;display:none;align-items:center;gap:.55rem;background:var(--gd);color:#fff;border:0;border-radius:999px;padding:.8rem 1.15rem .8rem .95rem;font:600 .92rem 'DM Sans',sans-serif;box-shadow:0 10px 30px rgba(11,18,32,.28);transition:transform .2s,background .2s}
+#as-btn:hover{background:#0d6660;transform:translateY(-2px)}
+#as-btn svg{width:20px;height:20px;flex:none}
+#as-tip{position:fixed;right:max(1rem,env(safe-area-inset-right,0px));bottom:calc(4.6rem + env(safe-area-inset-bottom,0px));z-index:9000;display:none;max-width:min(300px,calc(100vw - 2rem));background:#fff;color:var(--ink);border-radius:14px 14px 4px 14px;padding:.9rem 2.1rem .9rem 1rem;font-size:.9rem;line-height:1.5;box-shadow:0 12px 40px rgba(11,18,32,.22);border:1px solid var(--border);cursor:pointer}
+#as-tip b{font-family:'Manrope',sans-serif;display:block;margin-bottom:.15rem}
+#as-tip button{position:absolute;top:.35rem;right:.45rem;background:none;border:0;font-size:1.15rem;line-height:1;color:var(--lt);padding:.2rem .35rem}
+#as-pan{position:fixed;right:max(1rem,env(safe-area-inset-right,0px));bottom:calc(1rem + env(safe-area-inset-bottom,0px));z-index:9001;display:none;flex-direction:column;width:min(390px,calc(100vw - 2rem));height:min(620px,calc(100vh - 2rem));height:min(620px,calc(100dvh - 2rem));background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 24px 70px rgba(11,18,32,.35);border:1px solid var(--border);font-family:'DM Sans',sans-serif;color:var(--ink)}
+#as-pan.on{display:flex}
+.as-hd{background:var(--nv);color:#fff;padding:.9rem 1rem;display:flex;align-items:center;gap:.7rem}
+.as-hd img{width:30px;height:30px;border-radius:7px;flex:none}
+.as-hd div{flex:1;min-width:0}.as-hd b{font-family:'Manrope',sans-serif;font-size:.98rem;display:block;line-height:1.2}.as-hd span{font-size:.74rem;color:rgba(255,255,255,.62)}
+.as-hd button{background:none;border:0;color:#fff;font-size:1.5rem;line-height:1;padding:.2rem .45rem;border-radius:6px}.as-hd button:hover{background:rgba(255,255,255,.12)}
+#as-log{flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:.6rem;background:var(--bg2);overscroll-behavior:contain}
+.as-m{max-width:86%;padding:.65rem .85rem;border-radius:14px;font-size:.92rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.as-m.a{background:#fff;border:1px solid var(--border);align-self:flex-start;border-bottom-left-radius:4px}
+.as-m.u{background:var(--gd);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.as-m.e{background:#FEF2F2;color:#991B1B;align-self:flex-start}
+.as-m.w{align-self:flex-start;color:var(--lt);padding:.3rem .2rem}
+.as-m a{color:var(--gd);font-weight:600;text-decoration:underline}
+.as-chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.as-chips button{background:#fff;border:1px solid var(--gd);color:var(--gd);border-radius:999px;padding:.42rem .8rem;font-size:.84rem;font-weight:600}
+.as-chips button:hover{background:var(--gd);color:#fff}
+.as-card{background:#fff;border:1px solid var(--border);border-top:3px solid var(--gd);border-radius:12px;padding:.9rem;font-size:.88rem;display:flex;flex-direction:column;gap:.55rem}
+.as-card b.t{font-family:'Manrope',sans-serif;font-size:.95rem}
+.as-card label{display:block;font-size:.76rem;font-weight:600;color:var(--mt)}
+.as-card input[type=text],.as-card input[type=tel],.as-card input[type=email],.as-card textarea{width:100%;margin-top:.2rem;border:1px solid rgba(17,24,39,.18);border-radius:8px;padding:.55rem .65rem;font:inherit;font-size:16px;color:var(--ink);background:#fff}
+.as-card textarea{min-height:110px;resize:vertical;line-height:1.45;font-size:.88rem}
+.as-opt{display:flex;gap:.5rem}.as-opt label{flex:1;border:1px solid rgba(17,24,39,.18);border-radius:8px;padding:.5rem .6rem;font-size:.84rem;color:var(--ink);display:flex;align-items:center;gap:.4rem;cursor:pointer}
+.as-send{background:var(--gd);color:#fff;border:0;border-radius:8px;padding:.7rem;font-weight:700;font-size:.92rem}.as-send:disabled{opacity:.6}
+.as-note{font-size:.78rem;color:var(--mt)}
+#as-f{display:flex;gap:.5rem;padding:.7rem;border-top:1px solid var(--border);background:#fff;align-items:flex-end}
+#as-t{flex:1;border:1px solid rgba(17,24,39,.18);border-radius:10px;padding:.6rem .7rem;font:inherit;font-size:16px;resize:none;min-height:44px;max-height:110px;color:var(--ink)}
+#as-f button{background:var(--gd);color:#fff;border:0;border-radius:10px;padding:0 1rem;height:44px;font-weight:700}
+#as-f button:disabled{opacity:.5}
+.as-ft{font-size:.7rem;color:var(--lt);text-align:center;padding:0 .7rem .55rem;background:#fff}
+@media(max-width:560px){#as-pan{right:0;left:0;bottom:0;width:100%;height:100vh;height:100dvh;border-radius:0;border:0}#as-btn{padding:.75rem 1rem .75rem .85rem}}
+</style>
+<button id="as-btn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/></svg>Need a hand?</button>
+<div id="as-tip" role="status"><button type="button" aria-label="Close">&times;</button><b>Hi, I'm the Weis Printing virtual assistant.</b>Tell me what you need printed and I'll help you work it out and send it to the team.</div>
+<div id="as-pan" role="dialog" aria-label="Weis Printing assistant">
+  <div class="as-hd"><img src="/img/favicon-192.png" alt=""><div><b>Weis Printing assistant</b><span>AI assistant. We confirm all details and prices.</span></div><button type="button" id="as-x" aria-label="Close chat">&times;</button></div>
+  <div id="as-log" aria-live="polite"></div>
+  <form id="as-f"><textarea id="as-t" rows="1" placeholder="Type your message" maxlength="1500" aria-label="Your message"></textarea><button>Send</button></form>
+  <div class="as-ft">Prefer to talk? Call us on <a href="tel:+61414332990" style="color:var(--gd);font-weight:600">0414 332 990</a></div>
+</div>
+<script>
+(function(){
+  if(!window.WP_ASSIST)return;
+  var K='wp_assist',btn=document.getElementById('as-btn'),tip=document.getElementById('as-tip'),pan=document.getElementById('as-pan'),log=document.getElementById('as-log'),ta=document.getElementById('as-t'),form=document.getElementById('as-f');
+  var st={h:[],card:null,sent:false,tip:false},busy=false;
+  try{var s=JSON.parse(sessionStorage.getItem(K)||'null');if(s&&s.h)st=s}catch(e){}
+  function save(){try{sessionStorage.setItem(K,JSON.stringify(st))}catch(e){}}
+  function escH(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  var PAGES={'/contact':'contact page','/pay':'Make a Payment page','/fileprep':'File Prep page','/work':'Our Work page','/process':'How It Works page','/services':'services page','/jewish':'simcha printing page'};
+  function rich(t){return escH(t).replace(/(^|[\s(])(\/[a-z][a-z-]{2,30})(?=[\s).,;:!?]|$)/g,function(m,a,p){return a+'<a href="'+p+'" data-go="'+p.slice(1)+'">'+(PAGES[p]||p)+'</a>'}).replace(/0414 332 990/g,'<a href="tel:+61414332990">0414 332 990</a>')}
+  function add(role,text){var m=document.createElement('div');m.className='as-m '+role;if(role==='a')m.innerHTML=rich(text);else m.textContent=text;log.appendChild(m);log.scrollTop=log.scrollHeight;return m}
+  function chips(){var c=document.createElement('div');c.className='as-chips';c.id='as-chips';['Planning a simcha','Business printing','School or community','I just want a call back'].forEach(function(q){var b=document.createElement('button');b.type='button';b.textContent=q;b.onclick=function(){ask(q)};c.appendChild(b)});log.appendChild(c)}
+  function summaryText(c){var l=['For: '+c.purpose];if(c.items&&c.items.length)l.push('Wanted:\n'+c.items.map(function(i){return '- '+i}).join('\n'));l.push('Needed by: '+c.needed_by);l.push('Artwork: '+c.artwork);if(c.notes)l.push('Notes: '+c.notes);return l.join('\n')}
+  function card(){
+    var old=document.getElementById('as-card');if(old)old.remove();
+    if(!st.card)return;
+    var c=document.createElement('form');c.className='as-card';c.id='as-card';
+    if(st.sent){c.innerHTML='<b class="t">Sent to Weis Printing</b><div>Thank you. Your request has reached the team and they will be in touch. If you have artwork, you can email it to <a href="mailto:weisprinting@gmail.com" style="color:var(--gd);font-weight:600">weisprinting@gmail.com</a>.</div>';log.appendChild(c);log.scrollTop=log.scrollHeight;return}
+    c.innerHTML='<b class="t">Send this to Weis Printing</b><label>Summary (you can edit it)<textarea name="summary" maxlength="2500"></textarea></label><div class="as-opt"><label><input type="radio" name="act" value="quote"> Get a quote</label><label><input type="radio" name="act" value="callback"> Call me back</label></div><label>Your name<input type="text" name="name" autocomplete="name" maxlength="120" required></label><label>Phone<input type="tel" name="phone" autocomplete="tel" maxlength="40"></label><label>Email<input type="email" name="email" autocomplete="email" maxlength="200"></label><input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true"><button class="as-send">Send to Weis Printing</button><div class="as-note" id="as-cn">Nothing is sent until you press the button. Add a phone number or an email so the team can reply.</div>';
+    c.summary.value=st.card.text||summaryText(st.card);
+    c.querySelector('input[value="'+(st.card.action==='callback'?'callback':'quote')+'"]').checked=true;
+    c.summary.oninput=function(){st.card.text=c.summary.value;save()};
+    c.onsubmit=function(e){
+      e.preventDefault();var n=document.getElementById('as-cn'),b=c.querySelector('.as-send'),act=c.act.value==='callback'?'callback':'quote';
+      if(!c.phone.value.trim()&&!c.email.value.trim()){n.style.color='#991B1B';n.textContent='Please add a phone number or an email so the team can reply.';return}
+      var talk=st.h.map(function(m){return (m.role==='user'?'Customer: ':'Assistant: ')+m.text}).join('\n');
+      var msg=(act==='callback'?'Please call me back.\n\n':'Please send me a quote.\n\n')+c.summary.value.trim()+'\n\n--- Chat with the website assistant ---\n';
+      msg+=talk.slice(-Math.max(0,4900-msg.length));
+      b.disabled=true;n.style.color='';n.textContent='Sending...';
+      fetch('/api/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:c.name.value,phone:c.phone.value,email:c.email.value,website:c.website.value,product:act==='callback'?'Assistant: call back':'Assistant: quote request',message:msg,source:'assistant'})})
+        .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Something went wrong.');st.sent=true;save();card()})})
+        .catch(function(err){b.disabled=false;n.style.color='#991B1B';n.textContent=(err&&err.message&&err.message!=='Failed to fetch')?err.message:'We could not send that. Please try again or call us on 0414 332 990.'});
+    };
+    log.appendChild(c);log.scrollTop=log.scrollHeight;
+  }
+  function draw(){
+    log.innerHTML='';add('a',"Hi, I'm the Weis Printing virtual assistant. Tell me what you're after, or pick one of these to get started.");
+    if(!st.h.length)chips();
+    st.h.forEach(function(m){add(m.role==='user'?'u':'a',m.text)});card();
+  }
+  function ask(q){
+    q=(q||'').trim();if(!q||busy)return;busy=true;
+    var ch=document.getElementById('as-chips');if(ch)ch.remove();
+    add('u',q);st.h.push({role:'user',text:q});save();ta.value='';ta.style.height='';
+    var w=add('w','Typing...');form.querySelector('button').disabled=true;
+    fetch('/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:st.h})})
+      .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
+      .then(function(x){w.remove();
+        if(!x.ok){add('e',x.j.error||'Something went wrong. Please call us on 0414 332 990.');st.h.pop();save();return}
+        add('a',x.j.reply);st.h.push({role:'assistant',text:x.j.reply});
+        if(x.j.handoff){st.card=x.j.handoff;st.sent=false}
+        save();card()})
+      .catch(function(){w.remove();add('e','I could not reach the server. Please try again or call us on 0414 332 990.');st.h.pop();save()})
+      .then(function(){busy=false;form.querySelector('button').disabled=false});
+  }
+  function open(){tip.style.display='none';st.tip=true;save();pan.classList.add('on');btn.style.display='none';draw();if(window.innerWidth>560)ta.focus()}
+  function close(){pan.classList.remove('on');btn.style.display='flex'}
+  btn.style.display='flex';
+  btn.onclick=open;document.getElementById('as-x').onclick=close;
+  tip.onclick=function(e){if(e.target.tagName==='BUTTON'){tip.style.display='none';st.tip=true;save();e.stopPropagation()}else open()};
+  form.onsubmit=function(e){e.preventDefault();ask(ta.value)};
+  ta.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask(ta.value)}});
+  ta.addEventListener('input',function(){ta.style.height='';ta.style.height=Math.min(ta.scrollHeight,110)+'px'});
+  log.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-go]');if(a&&typeof goTo==='function'){e.preventDefault();goTo(a.getAttribute('data-go'));if(window.innerWidth<=560)close()}});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pan.classList.contains('on'))close()});
+  if(!st.tip&&!st.h.length)setTimeout(function(){if(!pan.classList.contains('on')&&!st.tip)tip.style.display='block'},7000);
+})();
+</script>

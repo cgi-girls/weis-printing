@@ -84,7 +84,7 @@ function sitePage(slug) {
        .replace(/(<meta property="og:description" content=")[^"]*(")/, (m, a, b) => a + esc(desc) + b)
        .replace(/(<meta property="og:url" content=")[^"]*(")/, (m, a, b) => a + esc((site || 'https://weisprinting.com.au') + '/' + slug) + b)
        .replace(/<meta name="robots"[^>]*>/, `<meta name="robots" content="${E.SITE_INDEX === '1' ? 'index, follow' : 'noindex, nofollow'}">`);
-  let head = `<base href="/"><script>window.WP_SERVER=1;window.WP_PAY=${E.STRIPE_SECRET_KEY ? 1 : 0};window.WP_STORY=${DRAFT ? 1 : 0};window.WP_FEE=${JSON.stringify([FEE_PCT, FEE_FIX])}</script>`;
+  let head = `<base href="/"><script>window.WP_SERVER=1;window.WP_PAY=${E.STRIPE_SECRET_KEY ? 1 : 0};window.WP_STORY=${DRAFT ? 1 : 0};window.WP_ASSIST=${ASSIST && ASSIST.publicOn() ? 1 : 0};window.WP_FEE=${JSON.stringify([FEE_PCT, FEE_FIX])}</script>`;
   if (site) head += `<link rel="canonical" href="${esc(site + '/' + slug)}">`;
   if (/^G-[A-Z0-9]+$/.test(E.GA_ID || '')) head += `<script async src="https://www.googletagmanager.com/gtag/js?id=${E.GA_ID}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${E.GA_ID}')</script>`;
   return h.replace('<head>', '<head>' + head);
@@ -211,7 +211,7 @@ async function apiStripeHook(req, res) {
 
 // ---------- admin ----------
 const STATUSES = ['new', 'replied', 'quoted', 'in progress', 'done', 'spam'];
-const ADMIN_NAV = [['/admin', 'Dashboard'], ['/admin/jobs', 'Jobs'], ['/admin/projects', 'Projects'], ['/admin/customers', 'Customers'], ['/admin/enquiries', 'Enquiries'], ['/admin/payments', 'Payments in'], ['/admin/bills', 'Bills to pay'], ['/admin/reports', 'Reports'], ['/admin/settings', 'Settings']];
+const ADMIN_NAV = [['/admin', 'Dashboard'], ['/admin/assistant', 'Assistant'], ['/admin/jobs', 'Jobs'], ['/admin/projects', 'Projects'], ['/admin/customers', 'Customers'], ['/admin/enquiries', 'Enquiries'], ['/admin/payments', 'Payments in'], ['/admin/bills', 'Bills to pay'], ['/admin/reports', 'Reports'], ['/admin/settings', 'Settings']];
 const ADMIN_CSS = `:root{--nv:#0B1220;--tl:#0F766E;--tl2:#2DD4BF;--bg:#F3F6F9;--line:#E3E9EF;--mt:#5B6777;--ink:#111827}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 'DM Sans',system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}a{color:var(--tl)}
 h1,h2,h3,.brand,.stats b{font-family:'Manrope',system-ui,sans-serif}h1{font-size:1.5rem;margin:.2rem 0 1rem;letter-spacing:-.01em}h2{font-size:1.05rem;margin:1.6rem 0 .7rem}
@@ -249,7 +249,7 @@ function adminShell(title, body, s) {
   return `${head}<div class="topbar">${brand}<span>${esc(title)}</span></div>
 <aside class="side" id="side">${brand}<nav>${ADMIN_NAV.map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}<a href="/" target="_blank">View the website</a></nav><div class="who">${esc(s.email)}<a href="/admin/logout">Sign out</a></div></aside>
 <main>${body}</main>
-<nav class="tabbar"><a href="/admin">Home</a><a href="/admin/jobs">Jobs</a><a href="/admin/customers">Customers</a><a href="/admin/bills">Bills</a><button type="button" onclick="document.getElementById('side').classList.toggle('open')">More</button></nav>
+<nav class="tabbar"><a href="/admin">Home</a><a href="/admin/jobs">Jobs</a><a href="/admin/customers">Customers</a><a href="/admin/assistant">Ask</a><button type="button" onclick="document.getElementById('side').classList.toggle('open')">More</button></nav>
 <script>(function(){var p=location.pathname,m={'/admin/job':'/admin/jobs','/admin/project':'/admin/projects','/admin/customer':'/admin/customers','/admin/enquiry':'/admin/enquiries'};for(var k in m)if(p.indexOf(k+'/')===0)p=m[k];[].forEach.call(document.querySelectorAll('.side nav a,.tabbar a'),function(a){if(a.getAttribute('href')===p)a.className='on'});document.addEventListener('click',function(e){var s=document.getElementById('side');if(s.classList.contains('open')&&!s.contains(e.target)&&!e.target.closest('.tabbar'))s.classList.remove('open')})})()</script></body></html>`;
 }
 function startSession(req, res, email) {
@@ -323,6 +323,7 @@ ${JOBS ? JOBS.dashCards() : ''}<h2>Latest enquiries</h2>${enqTable(rows)}<p><a h
     const rows = db.prepare('SELECT * FROM payments ORDER BY id DESC LIMIT 500').all();
     return send(res, 200, adminShell('Payments', `<h1>Payments</h1><p>Payments made through the website. Stripe remains the official record.</p><table><tr><th>When</th><th>Name</th><th>Invoice</th><th>Amount</th><th>Status</th></tr>${rows.map(r => `<tr><td>${melb(r.paid_at || r.created)}</td><td>${esc(r.name)}<br><small>${esc(r.email)}</small></td><td>${esc(r.invoice)}</td><td>${money(r.amount_cents)}${r.fee_cents ? '<br><small>+ ' + money(r.fee_cents) + ' fee</small>' : ''}</td><td><span class="tag ${esc(r.status)}">${esc(r.status)}</span></td></tr>`).join('') || '<tr><td colspan="5">No payments yet.</td></tr>'}</table>`, s));
   }
+  if (await ASSIST.adminRoute(req, res, url, s)) return;
   if (JOBS && await JOBS.route(req, res, url, s)) return;
   send(res, 404, adminShell('Not found', '<div class="card">Page not found.</div>', s));
 }
@@ -358,7 +359,8 @@ async function getReviews() {
 }
 
 // ---------- jobs board, customers, settings, Claude connector (staff only) ----------
-const JOBS = require('./admin-jobs.js')({ db, esc, clean, send, json, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl, sendMail, limited, ipOf, E });
+const JOBS = require('./admin-jobs.js')({ db, esc, clean, send, json, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl, sendMail, limited, ipOf, E, assist: () => ASSIST });
+const ASSIST = require('./assistant.js')({ db, esc, clean, json, readBody, limited, ipOf, E, DETAIL, safeEq, csrfOf, adminShell, send, baseUrl, melb, now, jobs: () => JOBS });
 
 // ---------- router ----------
 const OLD = { '/contact-us': '/contact', '/payment': '/pay', '/print-setup-guide': '/fileprep', '/faq': '/process', '/areas-we-service': '/contact', '/estimate': '/contact' };
@@ -371,6 +373,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/reviews') return json(res, 200, await getReviews());
     if (req.method === 'POST' && p === '/api/enquiry') return await apiEnquiry(req, res);
     if (req.method === 'POST' && p === '/api/pay') return await apiPay(req, res);
+    if (req.method === 'POST' && p === '/api/assistant') return await ASSIST.apiPublic(req, res);
     if (req.method === 'POST' && p === '/api/stripe/webhook') return await apiStripeHook(req, res);
     if (p.startsWith('/mcp/')) return await JOBS.mcp(req, res, p);
     if (p === '/admin' || p.startsWith('/admin/')) return await admin(req, res, url);

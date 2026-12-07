@@ -41,6 +41,14 @@ If the board is kept up to date, everything else (who to chase, what is owed, wh
 - **Morning summary.** Optional email to staff at 7 am, Sunday to Friday: overdue, due today, printed with no invoice, ready, unpaid. Off until switched on in Settings.
 - **Claude connector.** Optional. Lets a Claude account ask questions like "what is overdue?" or "what does Example School owe?". By default it can only read. With a second switch it can also add jobs, notes and artwork versions and move a job between stages; it can never email anyone or mark anything paid. It also holds the lookup the phone assistant will need: given a caller's number it returns who they are, their latest job and the likely reason for the call, and it gives the balance **only** when the number matches the customer record.
 
+## The built-in AI assistant
+
+One engine with two faces. Both are off until an Anthropic API key is set in Railway as `ANTHROPIC_API_KEY`.
+
+- **Staff assistant** (Assistant in the menu). Signed-in staff ask in plain words: what needs attention today, who owes money, add a note to a job, create a job, move a job to another stage. It cannot email anyone, mark a job paid or change money.
+- **Customer chat bubble** (bottom corner of the website). Has its own switch in Settings and ships off. It asks what the customer needs in a friendly way, answers from what is written on the website, never gives prices or promises dates, and then shows a small form so the customer can send the summary to Weis Printing for a quote or a call back. That arrives as a normal website enquiry marked "Assistant". It cannot see jobs, customers or invoices, and it cannot receive files.
+- Cost is limited by a daily cap on customer messages (`ASSIST_DAILY_MAX`, 400 unless changed). The model is set by `ASSIST_MODEL`. Settings shows this month's message counts.
+
 ## What never happens automatically
 
 - No email, text or call goes to a customer without a staff member pressing send in their own email.
@@ -53,6 +61,7 @@ If the board is kept up to date, everything else (who to chase, what is owed, wh
 |---|---|
 | `DRAFT_FEATURES=1` | Shows unfinished public pages (currently the Our Story page). Leave off until the family has read them. |
 | `GOOGLE_PLACES_KEY` | Shows real Google reviews on the home page. |
+| `ANTHROPIC_API_KEY` | Switches on the staff assistant, and lets the customer chat bubble be switched on in Settings. |
 | `MCP_TOKEN` (24+ characters) | Switches on the Claude connector at `/mcp/<token>`. Treat the address like a password. |
 | `MCP_WRITE=1` | Lets the Claude connector add jobs, notes and artwork versions and move stages. Leave off for read-only. |
 
@@ -70,5 +79,6 @@ If the board is kept up to date, everything else (who to chase, what is owed, wh
 - `server.js`: the site server, enquiries, payments, sign-in.
 - `admin-jobs.js`: jobs, projects, customers, artwork, settings, the morning summary and the Claude connector.
 - `admin-money.js`: bills to pay and reports.
+- `assistant.js`: the staff assistant and the customer chat bubble.
 - `index.html`, `pages.js`: the public site.
 - The database is one file on the server's storage volume (`/data/weis.db`).

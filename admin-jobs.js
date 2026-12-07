@@ -374,21 +374,27 @@ ${jobTable(js)}
         if (a === 'save') {
           putSet('staff', clean(f.get('staff'), 300) || 'Devorah, Berri');
           putSet('digest_on', f.get('digest_on') === '1' ? '1' : '0');
+          putSet('assist_public', f.get('assist_public') === '1' ? '1' : '0');
         } else if (a === 'test') {
           const ok = await sendMail('Weis Printing: today\'s jobs (test)', summary(baseUrl(req)).text);
           putSet('digest_test', (ok ? 'Sent ' : 'Could not send ') + melb(now()));
         }
         redirect(res, '/admin/settings'); return true;
       }
+      const AI = c.assist ? c.assist().usage() : { ready: false, month: [] };
+      const aiUse = side => { const r = AI.month.find(x => x.side === side); return r ? r.n : 0; };
       const key = E.STRIPE_SECRET_KEY || '', mailOn = !!(E.RESEND_API_KEY && E.MAIL_FROM && E.NOTIFY_EMAILS);
       const row = (on, name, text) => `<span class="dot ${on === true ? 'on' : on === false ? 'off' : ''}">${on === true ? 'Connected' : on === false ? 'Not connected' : 'Not built yet'}</span><div><b>${name}</b><br>${text}</div>`;
       page(res, 'Settings', `<h1>Settings</h1>
 <form class="card" method="post">${csrf}<input type="hidden" name="action" value="save"><div class="grid2">
 <label>Staff names for "Looked after by" (separate with commas) <input name="staff" value="${esc(staff().join(', '))}"></label>
 <div><label class="tick"><input type="checkbox" name="digest_on" value="1"${getSet('digest_on') === '1' ? ' checked' : ''}> Email a morning summary of jobs at 7 am, Sunday to Friday</label><p style="font-size:.82rem;color:#64748b;margin:.3rem 0 0">Goes to the same address as website enquiries${E.NOTIFY_EMAILS ? ' (' + esc(E.NOTIFY_EMAILS) + ')' : ''}. Staff only, never customers.</p></div>
-</div><p><button>Save</button></p></form>
+</div>
+<div style="margin-top:1rem"><label class="tick"><input type="checkbox" name="assist_public" value="1"${getSet('assist_public') === '1' ? ' checked' : ''}${AI.ready ? '' : ' disabled'}> Show the assistant chat bubble to customers on the website</label><p style="font-size:.82rem;color:#64748b;margin:.3rem 0 0">${AI.ready ? `It answers from what is on the website, never gives prices, and offers to send the customer's request to you as an enquiry. Limit: ${AI.dailyMax} customer messages a day. This month: ${aiUse('public')} customer messages, ${aiUse('staff')} staff messages.` : 'Needs the assistant key first (see below). Try the staff assistant yourself before switching this on.'}</p></div>
+<p><button>Save</button></p></form>
 <form class="card row" method="post">${csrf}<input type="hidden" name="action" value="test"><button class="ghost">Send the summary now as a test</button><span style="font-size:.85rem;color:#64748b">${esc(getSet('digest_test'))}</span></form>
 <div class="card"><h2 style="margin-top:0">What is connected</h2><div class="conn">
+${row(!!AI.ready, 'AI assistant', AI.ready ? `Staff assistant is on at <a href="/admin/assistant">Assistant</a>. The customer chat bubble is ${AI.publicOn ? 'showing on the website' : 'off (switch it on above)'}.` : 'Add an Anthropic API key in Railway as ANTHROPIC_API_KEY to switch on the staff assistant and, if you choose, the customer chat bubble.')}
 ${row(!!key, 'Online card payments (Stripe)', key ? (key.startsWith('sk_live') ? 'Live. Real cards are charged.' : 'Test mode. No real money moves.') : 'Customers cannot pay online.')}
 ${row(mailOn, 'Email alerts to staff', mailOn ? 'New enquiries and payments are emailed to ' + esc(E.NOTIFY_EMAILS) + '.' : 'Enquiries are saved here but nobody is emailed.')}
 ${row(!!E.GOOGLE_CLIENT_ID, 'Google sign-in for this dashboard', 'Only the email addresses on the admin list can sign in.')}
@@ -446,8 +452,7 @@ ${row(null, 'Phone assistant', 'Planned: the caller lookup it needs is already b
     { name: 'add_artwork_version', description: 'Record a new artwork version on a job: what changed and a link to the email or file.', inputSchema: { type: 'object', properties: { id: { type: 'integer' }, note: { type: 'string' }, link: { type: 'string' } }, required: ['id', 'note'] } },
   ];
   const canWrite = () => E.MCP_WRITE === '1';
-  function writeTool(name, a, base) {
-    const who = 'Claude';
+  function writeTool(name, a, base, who = 'Claude') {
     if (name === 'create_job') {
       const f = new URLSearchParams({ cname: a.customer_name || '', cemail: a.customer_email || '', cphone: a.customer_phone || '', corg: a.organisation || '' });
       const cid = findOrMakeCustomer(f), title = clean(a.title, 160);
@@ -530,5 +535,5 @@ ${row(null, 'Phone assistant', 'Planned: the caller lookup it needs is already b
     json(res, 200, out);
   }
 
-  return { route, onPaid, dashCards, mcp };
+  return { route, onPaid, dashCards, mcp, TOOLS, WRITE_TOOLS, callTool, writeTool };
 };
