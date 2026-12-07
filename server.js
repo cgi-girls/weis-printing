@@ -50,6 +50,13 @@ CREATE TABLE IF NOT EXISTS payments(
   status TEXT NOT NULL DEFAULT 'started', stripe_session TEXT, stripe_intent TEXT, paid_at TEXT);
 `);
 
+// Files customers attach to an enquiry. Kept beside the database, never public: only signed-in staff can open them.
+const UP_DIR = path.join(DATA_DIR, 'uploads'); fs.mkdirSync(UP_DIR, { recursive: true });
+db.exec('CREATE TABLE IF NOT EXISTS uploads(id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT UNIQUE NOT NULL, created TEXT NOT NULL, enquiry_id INTEGER, name TEXT, ext TEXT, size INTEGER, ip TEXT)');
+const UP_MAX = 25 * 1024 * 1024, UP_PER = 5, UP_TOTAL = +(E.UPLOAD_TOTAL_MB || 1500) * 1024 * 1024;
+const UP_EXT = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'tif', 'tiff', 'ai', 'eps', 'psd', 'indd', 'idml', 'doc', 'docx', 'pub', 'ppt', 'pptx', 'xls', 'xlsx', 'txt'];
+const UP_INLINE = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+
 // ---------- site pages ----------
 const DETAIL = (() => {            // read the page list out of pages.js
   const ctx = { document: { addEventListener() {} }, window: {} };
@@ -156,9 +163,37 @@ async function apiEnquiry(req, res) {
   if (!isEmail(d.email) && d.phone.replace(/\D/g, '').length < 8) return json(res, 400, { error: 'Please enter an email address or phone number so we can reply.' });
   const r = db.prepare('INSERT INTO enquiries(created,name,email,phone,product,message,source,ip) VALUES(?,?,?,?,?,?,?,?)')
     .run(now(), d.name, d.email, d.phone, d.product, d.message, d.source, ipOf(req));
+  let nFiles = 0;
+  for (const tok of (Array.isArray(b.files) ? b.files : []).slice(0, UP_PER)) nFiles += db.prepare('UPDATE uploads SET enquiry_id=? WHERE token=? AND enquiry_id IS NULL').run(r.lastInsertRowid, clean(tok, 60)).changes;
   sendMail(`New enquiry from ${d.name}${d.product ? ' - ' + d.product : ''}`,
-    `Name: ${d.name}\nEmail: ${d.email}\nPhone: ${d.phone}\nProduct: ${d.product}\n\n${d.message}\n\nOpen in the dashboard: ${baseUrl(req)}/admin/enquiry/${r.lastInsertRowid}`, isEmail(d.email) ? d.email : null);
+    `Name: ${d.name}\nEmail: ${d.email}\nPhone: ${d.phone}\nProduct: ${d.product}\n\n${d.message}\n\n${nFiles ? nFiles + (nFiles === 1 ? ' file is' : ' files are') + ' attached. Open the enquiry in the dashboard to see ' + (nFiles === 1 ? 'it' : 'them') + '.\n\n' : ''}Open in the dashboard: ${baseUrl(req)}/admin/enquiry/${r.lastInsertRowid}`, isEmail(d.email) ? d.email : null);
   json(res, 200, { ok: true });
+}
+async function apiUpload(req, res) {
+  const sorry = 'Please email it to weisprinting@gmail.com instead.';
+  if (!ASSIST.publicOn()) return json(res, 404, { error: 'Not available.' });
+  if (limited('up:' + ipOf(req), 12, 10 * 60e3)) return json(res, 429, { error: 'That is a lot of files. ' + sorry });
+  let name = ''; try { name = decodeURIComponent(String(req.headers['x-file-name'] || '')); } catch {}
+  name = clean(name, 150).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_') || 'file';
+  const ext = (/\.([a-z0-9]{1,5})$/i.exec(name) || [])[1], e = ext ? ext.toLowerCase() : '';
+  if (!UP_EXT.includes(e)) return json(res, 400, { error: 'That type of file cannot be attached here (PDF, JPG, PNG and design files are fine). ' + sorry });
+  if (+req.headers['content-length'] > UP_MAX) return json(res, 413, { error: 'That file is larger than 25 MB. ' + sorry });
+  if (db.prepare('SELECT COALESCE(SUM(size),0) n FROM uploads').get().n > UP_TOTAL) return json(res, 503, { error: 'We cannot take more files here right now. ' + sorry });
+  let buf; try { buf = await readBody(req, UP_MAX); } catch { return json(res, 413, { error: 'That file is larger than 25 MB. ' + sorry }); }
+  if (!buf.length) return json(res, 400, { error: 'That file looks empty.' });
+  const token = crypto.randomBytes(18).toString('base64url');
+  fs.writeFileSync(path.join(UP_DIR, token), buf, { mode: 0o600 });
+  db.prepare('INSERT INTO uploads(token,created,name,ext,size,ip) VALUES(?,?,?,?,?,?)').run(token, now(), name, e, buf.length, ipOf(req));
+  json(res, 200, { token, name, size: buf.length });
+}
+setInterval(() => {                       // files that were uploaded but never sent with a request are removed after a day
+  try { for (const u of db.prepare('SELECT id, token FROM uploads WHERE enquiry_id IS NULL AND created<?').all(new Date(Date.now() - 24 * 3600e3).toISOString())) { fs.rmSync(path.join(UP_DIR, u.token), { force: true }); db.prepare('DELETE FROM uploads WHERE id=?').run(u.id); } } catch (e) { console.error('[uploads]', e.message); }
+}, 3600e3).unref();
+const fileSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+function filesHtml(enquiryId) {
+  const rows = db.prepare('SELECT * FROM uploads WHERE enquiry_id=? ORDER BY id').all(enquiryId);
+  if (!rows.length) return '';
+  return `<div class="card"><h2 style="margin-top:0">Files from the customer</h2><div style="display:flex;flex-wrap:wrap;gap:.8rem">${rows.map(u => `<a href="/admin/file/${u.id}" style="display:block;width:150px;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff">${UP_INLINE[u.ext] ? `<img src="/admin/file/${u.id}?view=1" alt="" loading="lazy" style="display:block;width:100%;height:110px;object-fit:cover">` : `<div style="height:110px;display:flex;align-items:center;justify-content:center;background:#F1F5F9;font-weight:700;color:#0F766E;font-size:1.1rem">${esc(u.ext.toUpperCase())}</div>`}<div style="padding:.5rem .6rem;font-size:.8rem;overflow-wrap:anywhere"><b>${esc(u.name)}</b><br><span style="color:#64748b">${fileSize(u.size)} · download</span></div></a>`).join('')}</div><p style="font-size:.8rem;color:#64748b;margin:.7rem 0 0">Only signed-in staff can open these. Files come from the public website, so open them with the usual care.</p></div>`;
 }
 const feeFor = cents => (FEE_PCT || FEE_FIX) ? Math.round(cents * FEE_PCT / 100 + FEE_FIX * 100) : 0;
 async function apiPay(req, res) {
@@ -299,6 +334,15 @@ ${JOBS ? JOBS.dashCards() : ''}<h2>Latest enquiries</h2>${enqTable(rows)}<p><a h
     const tabs = '<div class="tabs"><a class="' + (f ? '' : 'on') + '" href="/admin/enquiries">All</a>' + STATUSES.map(x => `<a class="${f === x ? 'on' : ''}" href="/admin/enquiries?status=${encodeURIComponent(x)}">${x}</a>`).join('') + '</div>';
     return send(res, 200, adminShell('Enquiries', `<h1>Enquiries</h1>${tabs}${enqTable(rows)}`, s));
   }
+  const fm = p.match(/^\/admin\/file\/(\d+)$/);
+  if (fm) {
+    const u = db.prepare('SELECT * FROM uploads WHERE id=?').get(+fm[1]), file = u && path.join(UP_DIR, u.token);
+    if (!u || !fs.existsSync(file)) return send(res, 404, adminShell('Not found', '<div class="card">That file is no longer here.</div>', s));
+    const inline = url.searchParams.get('view') === '1' && UP_INLINE[u.ext];
+    res.writeHead(200, { 'Content-Type': inline || 'application/octet-stream', 'Content-Length': u.size, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=3600', 'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(u.name)}` });
+    return fs.createReadStream(file).pipe(res);
+  }
   const m = p.match(/^\/admin\/enquiry\/(\d+)$/);
   if (m) {
     const id = +m[1];
@@ -315,8 +359,8 @@ ${JOBS ? JOBS.dashCards() : ''}<h2>Latest enquiries</h2>${enqTable(rows)}<p><a h
     const reply = isEmail(e.email) ? `<a href="mailto:${esc(encodeURIComponent(e.email))}?subject=${encodeURIComponent('Your Weis Printing enquiry')}">Reply by email</a>` : '';
     return send(res, 200, adminShell('Enquiry', `<p><a href="/admin/enquiries">&larr; All enquiries</a></p><div class="card"><h1>${esc(e.name)} <span class="tag ${esc(e.status)}">${esc(e.status)}</span></h1>
 <p>${melb(e.created)} · ${esc(e.product || 'No product chosen')} · from the ${esc(e.source)} form</p>
-<p>${esc(e.email)} ${e.phone ? '· <a href="tel:' + esc(e.phone) + '">' + esc(e.phone) + '</a>' : ''} ${reply ? '· ' + reply : ''}${toJob}</p><pre>${esc(e.message)}</pre></div>
-<form class="card" method="post"><input type="hidden" name="csrf" value="${csrfOf(s)}"><p><label>Status <select name="status">${STATUSES.map(x => `<option${x === e.status ? ' selected' : ''}>${x}</option>`).join('')}</select></label></p>
+<p>${esc(e.email)} ${e.phone ? '· <a href="tel:' + esc(e.phone) + '">' + esc(e.phone) + '</a>' : ''} ${reply ? '· ' + reply : ''}${toJob}</p><pre>${esc(e.message).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)}</pre></div>
+${filesHtml(e.id)}<form class="card" method="post"><input type="hidden" name="csrf" value="${csrfOf(s)}"><p><label>Status <select name="status">${STATUSES.map(x => `<option${x === e.status ? ' selected' : ''}>${x}</option>`).join('')}</select></label></p>
 <p><label>Notes (only admins see these)<textarea name="notes">${esc(e.notes)}</textarea></label></p><button>Save</button></form>`, s));
   }
   if (p === '/admin/payments') {
@@ -373,6 +417,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/reviews') return json(res, 200, await getReviews());
     if (req.method === 'POST' && p === '/api/enquiry') return await apiEnquiry(req, res);
     if (req.method === 'POST' && p === '/api/pay') return await apiPay(req, res);
+    if (req.method === 'POST' && p === '/api/upload') return await apiUpload(req, res);
     if (req.method === 'POST' && p === '/api/assistant') return await ASSIST.apiPublic(req, res);
     if (req.method === 'POST' && p === '/api/stripe/webhook') return await apiStripeHook(req, res);
     if (p.startsWith('/mcp/')) return await JOBS.mcp(req, res, p);

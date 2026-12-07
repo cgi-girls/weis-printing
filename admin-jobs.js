@@ -204,6 +204,8 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
         const enq = +f.get('enquiry_id') || null;
         const id = insertJob(cid, d, 'enquiry', enq);
         log(id, s.email, enq ? 'Job created from website enquiry #' + enq : 'Job created');
+        if (enq) for (const u of db.prepare("SELECT id, name FROM uploads WHERE enquiry_id=? ORDER BY id").all(enq))
+          db.prepare('INSERT INTO artwork(job_id,at,who,note,link,preview) VALUES(?,?,?,?,?,?)').run(id, now(), 'customer', 'Sent by the customer with the enquiry: ' + u.name, baseUrl(req) + '/admin/file/' + u.id, '');
         if (enq) db.prepare("UPDATE enquiries SET status='in progress' WHERE id=? AND status IN ('new','replied','quoted')").run(enq);
         redirect(res, '/admin/job/' + id); return true;
       }

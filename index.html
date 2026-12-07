@@ -1474,6 +1474,15 @@ function subPay(e){
 .as-opt{display:flex;gap:.5rem}.as-opt label{flex:1;border:1px solid rgba(17,24,39,.18);border-radius:8px;padding:.5rem .6rem;font-size:.84rem;color:var(--ink);display:flex;align-items:center;gap:.4rem;cursor:pointer}
 .as-send{background:var(--gd);color:#fff;border:0;border-radius:8px;padding:.7rem;font-weight:700;font-size:.92rem}.as-send:disabled{opacity:.6}
 .as-note{font-size:.78rem;color:var(--mt)}
+.as-files{display:flex;flex-direction:column;gap:.3rem}
+.as-file{display:flex;align-items:center;gap:.5rem;background:var(--bg2);border-radius:8px;padding:.4rem .55rem;font-size:.82rem}
+.as-file span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.as-file small{color:var(--lt);flex:none}
+.as-file button{background:none;border:0;color:var(--mt);font-size:1.1rem;line-height:1;padding:0 .2rem}
+.as-add{background:#fff;border:1px dashed var(--gd);color:var(--gd);border-radius:8px;padding:.55rem;font-weight:600;font-size:.86rem}
+.as-hint{font-size:.76rem;color:#92400E;background:#FFFBEB;border-radius:6px;padding:.4rem .55rem;display:none}
+.as-sec{font-family:'Manrope',sans-serif;font-size:.8rem;font-weight:700;color:var(--nv);margin-top:.3rem}
+#as-f #as-clip{background:#fff;color:var(--gd);border:1px solid rgba(17,24,39,.18);padding:0;width:44px;flex:none;display:flex;align-items:center;justify-content:center}
+#as-clip svg{width:20px;height:20px}
 #as-f{display:flex;gap:.5rem;padding:.7rem;border-top:1px solid var(--border);background:#fff;align-items:flex-end}
 #as-t{flex:1;border:1px solid rgba(17,24,39,.18);border-radius:10px;padding:.6rem .7rem;font:inherit;font-size:16px;resize:none;min-height:44px;max-height:110px;color:var(--ink)}
 #as-f button{background:var(--gd);color:#fff;border:0;border-radius:10px;padding:0 1rem;height:44px;font-weight:700}
@@ -1486,15 +1495,15 @@ function subPay(e){
 <div id="as-pan" role="dialog" aria-label="Weis Printing assistant">
   <div class="as-hd"><img src="/img/favicon-192.png" alt=""><div><b>Weis Printing assistant</b><span>AI assistant. We confirm all details and prices.</span></div><button type="button" id="as-x" aria-label="Close chat">&times;</button></div>
   <div id="as-log" aria-live="polite"></div>
-  <form id="as-f"><textarea id="as-t" rows="1" placeholder="Type your message" maxlength="1500" aria-label="Your message"></textarea><button>Send</button></form>
+  <form id="as-f"><button type="button" id="as-clip" aria-label="Attach a file" title="Attach a file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><input type="file" id="as-file" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.tif,.tiff,.ai,.eps,.psd,.indd,.idml,.doc,.docx,.pub,.ppt,.pptx,.xls,.xlsx,.txt"><textarea id="as-t" rows="1" placeholder="Type your message" maxlength="1500" aria-label="Your message"></textarea><button>Send</button></form>
   <div class="as-ft">Prefer to talk? Call us on <a href="tel:+61414332990" style="color:var(--gd);font-weight:600">0414 332 990</a></div>
 </div>
 <script>
 (function(){
   if(!window.WP_ASSIST)return;
   var K='wp_assist',btn=document.getElementById('as-btn'),tip=document.getElementById('as-tip'),pan=document.getElementById('as-pan'),log=document.getElementById('as-log'),ta=document.getElementById('as-t'),form=document.getElementById('as-f');
-  var st={h:[],card:null,sent:false,tip:false},busy=false;
-  try{var s=JSON.parse(sessionStorage.getItem(K)||'null');if(s&&s.h)st=s}catch(e){}
+  var st={h:[],card:null,sent:false,tip:false,files:[],link:'',fnote:''},busy=false,fin=document.getElementById('as-file');
+  try{var s=JSON.parse(sessionStorage.getItem(K)||'null');if(s&&s.h){st=s;st.files=st.files||[];st.link=st.link||'';st.fnote=st.fnote||''}}catch(e){}
   function save(){try{sessionStorage.setItem(K,JSON.stringify(st))}catch(e){}}
   function escH(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   var PAGES={'/contact':'contact page','/pay':'Make a Payment page','/fileprep':'File Prep page','/work':'Our Work page','/process':'How It Works page','/services':'services page','/jewish':'simcha printing page'};
@@ -1506,28 +1515,61 @@ function subPay(e){
     var old=document.getElementById('as-card');if(old)old.remove();
     if(!st.card)return;
     var c=document.createElement('form');c.className='as-card';c.id='as-card';
-    if(st.sent){c.innerHTML='<b class="t">Sent to Weis Printing</b><div>Thank you. Your request has reached the team and they will be in touch. If you have artwork, you can email it to <a href="mailto:weisprinting@gmail.com" style="color:var(--gd);font-weight:600">weisprinting@gmail.com</a>.</div>';log.appendChild(c);log.scrollTop=log.scrollHeight;return}
-    c.innerHTML='<b class="t">Send this to Weis Printing</b><label>Summary (you can edit it)<textarea name="summary" maxlength="2500"></textarea></label><div class="as-opt"><label><input type="radio" name="act" value="quote"> Get a quote</label><label><input type="radio" name="act" value="callback"> Call me back</label></div><label>Your name<input type="text" name="name" autocomplete="name" maxlength="120" required></label><label>Phone<input type="tel" name="phone" autocomplete="tel" maxlength="40"></label><label>Email<input type="email" name="email" autocomplete="email" maxlength="200"></label><input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true"><button class="as-send">Send to Weis Printing</button><div class="as-note" id="as-cn">Nothing is sent until you press the button. Add a phone number or an email so the team can reply.</div>';
+    if(st.sent){c.innerHTML='<b class="t">Sent to Weis Printing</b><div>Thank you. Your request'+(st.sentFiles?' and '+st.sentFiles+(st.sentFiles===1?' file have':' files have'):' has')+' reached the team and they will be in touch. If you want to send anything else later, email it to <a href="mailto:weisprinting@gmail.com" style="color:var(--gd);font-weight:600">weisprinting@gmail.com</a>.</div>';log.appendChild(c);log.scrollTop=log.scrollHeight;return}
+    c.innerHTML='<b class="t">Send this to Weis Printing</b><label>Summary (you can edit it)<textarea name="summary" maxlength="2500"></textarea></label><div class="as-opt"><label><input type="radio" name="act" value="quote"> Get a quote</label><label><input type="radio" name="act" value="callback"> Call me back</label></div><label>Your name<input type="text" name="name" autocomplete="name" maxlength="120" required></label><label>Phone<input type="tel" name="phone" autocomplete="tel" maxlength="40"></label><label>Email<input type="email" name="email" autocomplete="email" maxlength="200"></label><div class="as-sec">Artwork or examples (optional)</div><div class="as-files" id="as-fl"></div><button type="button" class="as-add" id="as-addf">Attach a file or photo</button><label>Or paste a link (Canva, Google Drive, Dropbox)<input type="text" name="link" inputmode="url" maxlength="500" placeholder="https://"></label><div class="as-hint" id="as-lh"></div><label>Note about your files or link<input type="text" name="fnote" maxlength="400" placeholder="e.g. Only an example of the style I like"></label><input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true"><button class="as-send">Send to Weis Printing</button><div class="as-note" id="as-cn">Nothing is sent until you press the button. Add a phone number or an email so the team can reply.</div>';
+    log.appendChild(c);
     c.summary.value=st.card.text||summaryText(st.card);
     c.querySelector('input[value="'+(st.card.action==='callback'?'callback':'quote')+'"]').checked=true;
     c.summary.oninput=function(){st.card.text=c.summary.value;save()};
+    c.link.value=st.link;c.fnote.value=st.fnote;
+    c.fnote.oninput=function(){st.fnote=c.fnote.value;save()};
+    c.link.oninput=function(){st.link=c.link.value;save();hint(c.link.value)};hint(st.link);
+    document.getElementById('as-addf').onclick=function(){fin.click()};
+    fileList();
     c.onsubmit=function(e){
       e.preventDefault();var n=document.getElementById('as-cn'),b=c.querySelector('.as-send'),act=c.act.value==='callback'?'callback':'quote';
       if(!c.phone.value.trim()&&!c.email.value.trim()){n.style.color='#991B1B';n.textContent='Please add a phone number or an email so the team can reply.';return}
+      var link=c.link.value.trim();if(link&&!/^https?:\/\//i.test(link))link='https://'+link;
+      if(link&&!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(link)){n.style.color='#991B1B';n.textContent='That link does not look right. Paste the full link, or leave it empty.';return}
+      if(upl){n.style.color='#991B1B';n.textContent='A file is still uploading. Try again in a moment.';return}
+      var extra='';if(st.files.length)extra+='\nFiles attached: '+st.files.map(function(f){return f.name}).join(', ');if(link)extra+='\nLink: '+link;if(c.fnote.value.trim())extra+='\nNote about files or link: '+c.fnote.value.trim();
       var talk=st.h.map(function(m){return (m.role==='user'?'Customer: ':'Assistant: ')+m.text}).join('\n');
-      var msg=(act==='callback'?'Please call me back.\n\n':'Please send me a quote.\n\n')+c.summary.value.trim()+'\n\n--- Chat with the website assistant ---\n';
+      var msg=(act==='callback'?'Please call me back.\n\n':'Please send me a quote.\n\n')+c.summary.value.trim()+(extra?'\n'+extra:'')+'\n\n--- Chat with the website assistant ---\n';
       msg+=talk.slice(-Math.max(0,4900-msg.length));
       b.disabled=true;n.style.color='';n.textContent='Sending...';
-      fetch('/api/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:c.name.value,phone:c.phone.value,email:c.email.value,website:c.website.value,product:act==='callback'?'Assistant: call back':'Assistant: quote request',message:msg,source:'assistant'})})
-        .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Something went wrong.');st.sent=true;save();card()})})
+      fetch('/api/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:c.name.value,phone:c.phone.value,email:c.email.value,website:c.website.value,product:act==='callback'?'Assistant: call back':'Assistant: quote request',message:msg,source:'assistant',files:st.files.map(function(f){return f.token})})})
+        .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Something went wrong.');st.sent=true;st.sentFiles=st.files.length;st.files=[];st.link='';st.fnote='';save();card()})})
         .catch(function(err){b.disabled=false;n.style.color='#991B1B';n.textContent=(err&&err.message&&err.message!=='Failed to fetch')?err.message:'We could not send that. Please try again or call us on 0414 332 990.'});
     };
     log.appendChild(c);log.scrollTop=log.scrollHeight;
   }
+  var upl=0;
+  function kb(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+  function hint(v){var h=document.getElementById('as-lh');if(!h)return;var m='';
+    if(/canva\.com/i.test(v))m='In Canva, press Share and set the link to "Anyone with the link" can view, so we can open it.';
+    else if(/(drive|docs)\.google\.com/i.test(v))m='In Google Drive, press Share and choose "Anyone with the link", so we can open it.';
+    else if(/dropbox\.com|1drv\.ms|onedrive|sharepoint\.com|icloud\.com|wetransfer|we\.tl/i.test(v))m='Please check the link is set so that anyone with the link can open it.';
+    h.textContent=m;h.style.display=m?'block':'none'}
+  function fileList(){var fl=document.getElementById('as-fl');if(!fl)return;fl.innerHTML='';
+    st.files.forEach(function(f,i){var r=document.createElement('div');r.className='as-file';var s=document.createElement('span');s.textContent=f.name;var z=document.createElement('small');z.textContent=kb(f.size);var x=document.createElement('button');x.type='button';x.setAttribute('aria-label','Remove '+f.name);x.innerHTML='&times;';x.onclick=function(){st.files.splice(i,1);save();fileList()};r.appendChild(s);r.appendChild(z);r.appendChild(x);fl.appendChild(r)});
+    var b=document.getElementById('as-addf');if(b)b.style.display=st.files.length>=5?'none':''}
+  function upload(list){
+    [].slice.call(list).forEach(function(f){
+      if(st.files.length+upl>=5){add('e','You can attach up to five files here. Email any others to weisprinting@gmail.com.');return}
+      if(f.size>25*1024*1024){add('e',f.name+' is larger than 25 MB. Please email it to weisprinting@gmail.com instead.');return}
+      upl++;var w=add('w','Uploading '+f.name+'...');
+      fetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-File-Name':encodeURIComponent(f.name)},body:f})
+        .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'That file could not be attached.');return j})})
+        .then(function(j){w.remove();st.files.push({token:j.token,name:j.name,size:j.size});st.h.push({role:'user',text:'(I attached a file: '+j.name+')'});save();add('u','Attached: '+j.name);
+          if(st.card&&!st.sent){card()}else if(!st.card)add('a','Got it. That will go to the team with your request. You can add a note about it when you send, for example that it is only a rough example.')})
+        .catch(function(err){w.remove();add('e',(err&&err.message&&err.message!=='Failed to fetch')?err.message:'That file could not be attached. Please try again or email it to weisprinting@gmail.com.')})
+        .then(function(){upl--});
+    });fin.value='';
+  }
   function draw(){
     log.innerHTML='';add('a',"Hi, I'm the Weis Printing virtual assistant. Tell me what you're after, or pick one of these to get started.");
     if(!st.h.length)chips();
-    st.h.forEach(function(m){add(m.role==='user'?'u':'a',m.text)});card();
+    st.h.forEach(function(m){var a=/^\(I attached a file: (.*)\)$/.exec(m.text);add(m.role==='user'?'u':'a',a?'Attached: '+a[1]:m.text)});card();
   }
   function ask(q){
     q=(q||'').trim();if(!q||busy)return;busy=true;
@@ -1550,6 +1592,7 @@ function subPay(e){
   btn.onclick=open;document.getElementById('as-x').onclick=close;
   tip.onclick=function(e){if(e.target.tagName==='BUTTON'){tip.style.display='none';st.tip=true;save();e.stopPropagation()}else open()};
   form.onsubmit=function(e){e.preventDefault();ask(ta.value)};
+  document.getElementById('as-clip').onclick=function(){fin.click()};fin.onchange=function(){upload(fin.files)};
   ta.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask(ta.value)}});
   ta.addEventListener('input',function(){ta.style.height='';ta.style.height=Math.min(ta.scrollHeight,110)+'px'});
   log.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-go]');if(a&&typeof goTo==='function'){e.preventDefault();goTo(a.getAttribute('data-go'));if(window.innerWidth<=560)close()}});
