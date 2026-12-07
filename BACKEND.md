@@ -26,8 +26,11 @@ If the board is kept up to date, everything else (who to chase, what is owed, wh
 | Jobs → Invoiced, not paid | Oldest first, with days waiting and the total owed. |
 | One job | Details, who looks after it, due date, quote, invoice number and amount, notes and full history. "Repeat this job" copies it for weekly and regular orders. |
 | Artwork versions (on each job) | One entry per version: what changed, a link to the email or file, an optional small picture. The latest is highlighted; one can be marked as the version the customer approved. |
+| Projects | Groups several jobs for one customer under one name (everything for one simcha, for example), with totals for quoted, invoiced, paid and still owed. Give a job a project name to start one. |
 | Customers | Search by name, business, email or phone. Each customer shows their jobs, what they owe, and what they have paid online. |
-| Payments | Every payment made through the website pay page. |
+| Payments in | Every payment made through the website pay page. |
+| Bills to pay | What the business owes suppliers: total owed, overdue, due this week. A bill can be linked to a job number so the job shows what it cost. |
+| Reports | Money and job numbers for this month, last month, 90 days, this year or all time: invoiced, received, supplier bills, who owes what right now, average turnaround, a six-month chart, biggest customers, jobs per staff member, and what each costed job left over. Each figure says how it is counted. |
 | Settings | Staff names, the morning summary switch, and a list of what is connected. |
 
 ## How the pieces connect
@@ -36,7 +39,7 @@ If the board is kept up to date, everything else (who to chase, what is owed, wh
 - **Job marked ready → customer told → paid.** When a ready job has an invoice number and amount, the job page writes the "ready to collect" email and a payment link that opens the pay page already filled in. Staff send it from their own email. A payment reminder is written the same way.
 - **Customer pays online → job closes.** When Stripe confirms a payment, any job with that invoice number moves to "paid" by itself and the history says so.
 - **Morning summary.** Optional email to staff at 7 am, Sunday to Friday: overdue, due today, printed with no invoice, ready, unpaid. Off until switched on in Settings.
-- **Claude connector.** Optional. Lets a Claude account ask questions like "what is overdue?" or "what does Example School owe?". It can only read; it cannot change or send anything. It also holds the lookup the phone assistant will need: given a caller's number it returns who they are, their latest job and the likely reason for the call, and it gives the balance **only** when the number matches the customer record.
+- **Claude connector.** Optional. Lets a Claude account ask questions like "what is overdue?" or "what does Example School owe?". By default it can only read. With a second switch it can also add jobs, notes and artwork versions and move a job between stages; it can never email anyone or touch money. It also holds the lookup the phone assistant will need: given a caller's number it returns who they are, their latest job and the likely reason for the call, and it gives the balance **only** when the number matches the customer record.
 
 ## What never happens automatically
 
@@ -51,6 +54,7 @@ If the board is kept up to date, everything else (who to chase, what is owed, wh
 | `DRAFT_FEATURES=1` | Shows unfinished public pages (currently the Our Story page). Leave off until the family has read them. |
 | `GOOGLE_PLACES_KEY` | Shows real Google reviews on the home page. |
 | `MCP_TOKEN` (24+ characters) | Switches on the Claude connector at `/mcp/<token>`. Treat the address like a password. |
+| `MCP_WRITE=1` | Lets the Claude connector add jobs, notes and artwork versions and move stages. Leave off for read-only. |
 
 ## Not built yet, and what each needs
 
@@ -64,6 +68,7 @@ If the board is kept up to date, everything else (who to chase, what is owed, wh
 ## Files
 
 - `server.js`: the site server, enquiries, payments, sign-in.
-- `admin-jobs.js`: everything in this guide.
+- `admin-jobs.js`: jobs, projects, customers, artwork, settings, the morning summary and the Claude connector.
+- `admin-money.js`: bills to pay and reports.
 - `index.html`, `pages.js`: the public site.
 - The database is one file on the server's storage volume (`/data/weis.db`).

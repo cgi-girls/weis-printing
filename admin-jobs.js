@@ -34,11 +34,16 @@ CREATE TABLE IF NOT EXISTS artwork(
   id INTEGER PRIMARY KEY AUTOINCREMENT, job_id INTEGER NOT NULL, at TEXT NOT NULL, who TEXT, note TEXT DEFAULT '',
   link TEXT DEFAULT '', preview TEXT DEFAULT '', approved INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS projects(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT NOT NULL, customer_id INTEGER NOT NULL, name TEXT NOT NULL,
+  event_date TEXT DEFAULT '', notes TEXT DEFAULT '');
 CREATE INDEX IF NOT EXISTS jobs_stage ON jobs(stage);
 CREATE INDEX IF NOT EXISTS jobs_customer ON jobs(customer_id);
 CREATE INDEX IF NOT EXISTS artwork_job ON artwork(job_id);
 `);
-  if (!db.prepare('PRAGMA table_info(jobs)').all().some(x => x.name === 'assigned')) db.exec("ALTER TABLE jobs ADD COLUMN assigned TEXT DEFAULT ''");
+  const addCol = (name, type) => { if (!db.prepare('PRAGMA table_info(jobs)').all().some(x => x.name === name)) db.exec(`ALTER TABLE jobs ADD COLUMN ${name} ${type}`); };
+  addCol('assigned', "TEXT DEFAULT ''"); addCol('project_id', 'INTEGER'); addCol('invoiced_at', 'TEXT');
+  db.exec("UPDATE jobs SET invoiced_at=updated WHERE invoice_no!='' AND invoiced_at IS NULL");
 
   const getSet = (k, d = '') => { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); return r ? r.v : d; };
   const putSet = (k, v) => db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, String(v));
@@ -67,6 +72,7 @@ CREATE INDEX IF NOT EXISTS artwork_job ON artwork(job_id);
 .board{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.8rem;padding-bottom:1rem;align-items:start}
 .col{background:#E9EEF2;border-radius:10px;padding:.6rem;min-height:120px}.col h3{margin:.1rem .3rem .6rem;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between}
 .col h3 span{background:#fff;border-radius:20px;padding:0 .55rem;font-weight:700}.col p{margin:.3rem;font-size:.78rem;color:#64748b}
+@media(max-width:900px){.col.empty{min-height:0;padding-bottom:.3rem}.col.empty p{display:none}.col.empty h3{margin-bottom:.2rem;color:#94A3B8}}
 .jc{display:block;background:#fff;border-radius:8px;padding:.65rem .75rem;margin-bottom:.5rem;text-decoration:none;color:#111827;box-shadow:0 1px 2px rgba(0,0,0,.08);border-left:4px solid #2DD4BF}
 .jc b{display:block;font-size:.92rem}.jc span{display:block;font-size:.82rem;color:#475569}.jc small{display:block;font-size:.78rem;color:#64748b;margin-top:.25rem}
 .jc.late{border-left-color:#DC2626}.jc.late small{color:#B91C1C;font-weight:700}.jc em{display:inline-block;margin-top:.35rem;font-style:normal;font-size:.72rem;font-weight:700;background:#FECACA;color:#7F1D1D;border-radius:20px;padding:.05rem .55rem}
@@ -94,12 +100,12 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
   }
 
   function jobCard(j) {
-    return `<a class="jc${late(j) ? ' late' : ''}" href="/admin/job/${j.id}">${j.assigned ? `<i>${esc(j.assigned)}</i>` : ''}<b>${esc(j.title)}</b><span>${esc(j.cname)}${j.corg && j.corg !== j.cname ? ' · ' + esc(j.corg) : ''}</span>${j.due ? `<small>${late(j) ? 'Overdue: was due ' : 'Due '}${niceDate(j.due)}</small>` : ''}${needsInvoice(j) ? '<em>Invoice not sent</em>' : ''}</a>`;
+    return `<a class="jc${late(j) ? ' late' : ''}" href="/admin/job/${j.id}">${j.assigned ? `<i>${esc(j.assigned)}</i>` : ''}<b>${esc(j.title)}</b><span>${esc(j.cname)}${j.corg && j.corg !== j.cname ? ' · ' + esc(j.corg) : ''}</span>${j.pname ? `<span style="color:#0F766E">${esc(j.pname)}</span>` : ''}${j.due ? `<small>${late(j) ? 'Overdue: was due ' : 'Due '}${niceDate(j.due)}</small>` : ''}${needsInvoice(j) ? '<em>Invoice not sent</em>' : ''}</a>`;
   }
-  const JOBQ = 'SELECT j.*, c.name cname, c.org corg, c.email cemail, c.phone cphone FROM jobs j JOIN customers c ON c.id=j.customer_id';
+  const JOBQ = 'SELECT j.*, c.name cname, c.org corg, c.email cemail, c.phone cphone, p.name pname FROM jobs j JOIN customers c ON c.id=j.customer_id LEFT JOIN projects p ON p.id=j.project_id';
   const openJobs = () => db.prepare(JOBQ + " WHERE j.stage!='paid' ORDER BY CASE WHEN j.due='' THEN 1 ELSE 0 END, j.due, j.id").all();
   function jobTable(rows, extraHead = '', extraCell = null) {
-    return `<table><tr><th>Job</th><th>Customer</th><th>Stage</th><th>Due</th><th>Invoice</th>${extraHead}</tr>${rows.map(j => `<tr><td><a href="/admin/job/${j.id}">${esc(j.title)}</a>${j.assigned ? '<br><small>' + esc(j.assigned) + '</small>' : ''}</td><td>${esc(j.cname)}</td><td><span class="tag ${tagClass(j.stage)}">${esc(j.stage)}</span></td><td>${niceDate(j.due)}</td><td>${j.invoice_no ? esc(j.invoice_no) + (j.invoice_cents != null ? ' · ' + money(j.invoice_cents) : '') : (needsInvoice(j) ? '<span class="tag spam">not sent</span>' : '')}</td>${extraCell ? extraCell(j) : ''}</tr>`).join('') || `<tr><td colspan="${extraHead ? 6 : 5}">Nothing here.</td></tr>`}</table>`;
+    return `<table><tr><th>Job</th><th>Customer</th><th>Stage</th><th>Due</th><th>Invoice</th>${extraHead}</tr>${rows.map(j => `<tr><td><a href="/admin/job/${j.id}">${esc(j.title)}</a>${j.pname ? '<br><small>Part of: <a href="/admin/project/' + j.project_id + '">' + esc(j.pname) + '</a></small>' : ''}${j.assigned ? '<br><small>' + esc(j.assigned) + '</small>' : ''}</td><td>${esc(j.cname)}</td><td><span class="tag ${tagClass(j.stage)}">${esc(j.stage)}</span></td><td>${niceDate(j.due)}</td><td>${j.invoice_no ? esc(j.invoice_no) + (j.invoice_cents != null ? ' · ' + money(j.invoice_cents) : '') : (needsInvoice(j) ? '<span class="tag spam">not sent</span>' : '')}</td>${extraCell ? extraCell(j) : ''}</tr>`).join('') || `<tr><td colspan="${extraHead ? 6 : 5}">Nothing here.</td></tr>`}</table>`;
   }
 
   function jobForm(j, s, extra = '') {
@@ -108,6 +114,7 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
 <div class="grid2">
 <label class="wide">What is the job? <input name="title" required maxlength="160" value="${esc(j.title || '')}" placeholder="e.g. 150 bar mitzvah invitations"></label>
 <label class="wide">Details (size, paper, quantity, wording, anything agreed) <textarea name="details">${esc(j.details || '')}</textarea></label>
+<label class="wide">Part of a bigger order? Give it a name to group this customer's jobs together (optional) <input name="project" maxlength="120" list="plist" value="${esc(j.pname || '')}" placeholder="e.g. Sample bar mitzvah, March"><datalist id="plist">${(j.customer_id ? db.prepare('SELECT name FROM projects WHERE customer_id=? ORDER BY id DESC').all(j.customer_id) : []).map(x => `<option value="${esc(x.name)}">`).join('')}</datalist></label>
 <label>Needed by <input type="date" name="due" value="${esc(j.due || '')}"></label>
 <label>Looked after by <select name="assigned"><option value="">Not set</option>${people.concat(j.assigned && !people.includes(j.assigned) ? [j.assigned] : []).map(x => `<option${x === j.assigned ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
 <label>Pick-up or delivery <select name="handover"><option value="pickup"${j.handover !== 'delivery' ? ' selected' : ''}>Pick-up</option><option value="delivery"${j.handover === 'delivery' ? ' selected' : ''}>Delivery</option></select></label>
@@ -119,11 +126,16 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
   const jobFields = f => ({
     title: clean(f.get('title'), 160), details: clean(f.get('details'), 5000), due: isDay(f.get('due')) ? f.get('due') : '',
     handover: f.get('handover') === 'delivery' ? 'delivery' : 'pickup', quote: cents(f.get('quote')), invoice_no: clean(f.get('invoice_no'), 60),
-    invoice: cents(f.get('invoice')), assigned: clean(f.get('assigned'), 60),
+    invoice: cents(f.get('invoice')), assigned: clean(f.get('assigned'), 60), project: clean(f.get('project'), 120),
   });
+  function projectId(cid, name) {
+    if (!name) return null;
+    const row = db.prepare('SELECT id FROM projects WHERE customer_id=? AND lower(name)=?').get(cid, name.toLowerCase());
+    return row ? row.id : db.prepare('INSERT INTO projects(created,customer_id,name) VALUES(?,?,?)').run(now(), cid, name).lastInsertRowid;
+  }
   function insertJob(cid, d, stage, enq) {
-    return db.prepare('INSERT INTO jobs(created,updated,customer_id,title,details,stage,due,handover,quote_cents,invoice_no,invoice_cents,enquiry_id,assigned) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(now(), now(), cid, d.title, d.details, stage, d.due, d.handover, d.quote, d.invoice_no, d.invoice, enq || null, d.assigned).lastInsertRowid;
+    return db.prepare('INSERT INTO jobs(created,updated,customer_id,title,details,stage,due,handover,quote_cents,invoice_no,invoice_cents,enquiry_id,assigned,project_id,invoiced_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(now(), now(), cid, d.title, d.details, stage, d.due, d.handover, d.quote, d.invoice_no, d.invoice, enq || null, d.assigned, projectId(cid, d.project), d.invoice_no ? now() : null).lastInsertRowid;
   }
 
   // ---------- morning summary (to staff only; off until switched on in Settings) ----------
@@ -150,6 +162,8 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
       sendMail('Weis Printing: today\'s jobs', summary(siteBase()).text);
     } catch (e) { console.error('[summary]', e.message); }
   }, 10 * 60e3).unref();
+
+  const MONEY = require('./admin-money.js')(Object.assign({}, c, { STYLE: () => STYLE, page, redirect, cents, dollars, niceDate, isDay, today, dayIn, JOBQ, unpaid, needsInvoice, staff }));
 
   // ---------- pages ----------
   async function route(req, res, url, s) {
@@ -178,7 +192,7 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
         const owed = open.filter(unpaid).sort((a, b) => String(a.ready_at || a.updated).localeCompare(String(b.ready_at || b.updated)));
         page(res, 'Jobs', head + `<p>Invoiced and not yet paid: <b>${money(owed.reduce((a, j) => a + (j.invoice_cents || 0), 0))}</b> across ${owed.length} job${owed.length === 1 ? '' : 's'}. Oldest first. Open a job for a ready-to-send reminder.</p>` + jobTable(owed, '<th>Waiting</th>', j => { const d = daysSince(j.ready_at); return `<td>${d == null ? '' : d + ' day' + (d === 1 ? '' : 's') + ' since ready'}</td>`; }), s); return true;
       }
-      const board = `<div class="board">${STAGES.filter(x => x !== 'paid').map(st => { const list = open.filter(j => j.stage === st); return `<div class="col"><h3>${esc(st)} <span>${list.length}</span></h3>${list.map(jobCard).join('') || `<p>${esc(STAGE_HELP[st])}</p>`}</div>`; }).join('')}</div>`;
+      const board = `<div class="board">${STAGES.filter(x => x !== 'paid').map(st => { const list = open.filter(j => j.stage === st); return `<div class="col${list.length ? "" : " empty"}"><h3>${esc(st)} <span>${list.length}</span></h3>${list.map(jobCard).join('') || `<p>${esc(STAGE_HELP[st])}</p>`}</div>`; }).join('')}</div>`;
       page(res, 'Jobs', head + board, s); return true;
     }
 
@@ -196,6 +210,7 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
       let cu = { name: '', org: '', email: '', phone: '' }, j = {}, extra = '';
       const cq = +url.searchParams.get('customer'), eq = +url.searchParams.get('enquiry');
       if (cq) cu = db.prepare('SELECT * FROM customers WHERE id=?').get(cq) || cu;
+      const pq = +url.searchParams.get('project'); if (pq) { const pr = db.prepare('SELECT * FROM projects WHERE id=?').get(pq); if (pr) { j.pname = pr.name; j.customer_id = pr.customer_id; cu = db.prepare('SELECT * FROM customers WHERE id=?').get(pr.customer_id) || cu; } }
       if (eq) { const e = db.prepare('SELECT * FROM enquiries WHERE id=?').get(eq); if (e) { cu = { name: e.name, org: '', email: e.email, phone: e.phone }; j = { title: e.product || '', details: e.message || '' }; extra = `<input type="hidden" name="enquiry_id" value="${eq}">`; } }
       extra += `<div class="grid2" style="margin-bottom:1rem"><label>Customer name <input name="cname" required maxlength="120" value="${esc(cu.name)}"></label><label>Business, school or shul (if any) <input name="corg" maxlength="120" value="${esc(cu.org)}"></label><label>Email <input name="cemail" type="email" value="${esc(cu.email)}"></label><label>Phone <input name="cphone" value="${esc(cu.phone)}"></label></div><p style="font-size:.82rem;color:#64748b;margin-top:-.4rem">If this email or phone already belongs to a customer, the job is added to that customer.</p>`;
       page(res, 'New job', '<p><a href="/admin/jobs">&larr; Jobs</a></p><h1>New job</h1>' + jobForm(j, s, extra), s); return true;
@@ -223,8 +238,8 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
           log(id, s.email, `Moved from "${j.stage}" to "${st}"`);
         } else if (a === 'save') {
           const d = jobFields(f);
-          db.prepare('UPDATE jobs SET title=?, details=?, due=?, handover=?, quote_cents=?, invoice_no=?, invoice_cents=?, assigned=?, updated=? WHERE id=?')
-            .run(d.title || j.title, d.details, d.due, d.handover, d.quote, d.invoice_no, d.invoice, d.assigned, now(), id);
+          db.prepare('UPDATE jobs SET title=?, details=?, due=?, handover=?, quote_cents=?, invoice_no=?, invoice_cents=?, assigned=?, project_id=?, invoiced_at=?, updated=? WHERE id=?')
+            .run(d.title || j.title, d.details, d.due, d.handover, d.quote, d.invoice_no, d.invoice, d.assigned, projectId(j.customer_id, d.project), d.invoice_no ? (j.invoiced_at || now()) : null, now(), id);
           log(id, s.email, d.invoice_no && d.invoice_no !== j.invoice_no ? 'Invoice number recorded: ' + d.invoice_no : 'Details updated');
         } else if (a === 'note' && clean(f.get('note'), 2000)) {
           log(id, s.email, clean(f.get('note'), 2000));
@@ -281,7 +296,7 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
       const hist = db.prepare('SELECT * FROM job_events WHERE job_id=? ORDER BY id DESC').all(id);
       page(res, j.title, `<p><a href="/admin/jobs">&larr; Jobs</a></p>
 <div class="card"><h1 style="margin-top:0">${esc(j.title)} <span class="tag ${tagClass(j.stage)}">${esc(j.stage)}</span></h1>
-<p>Job #${j.id} · <a href="/admin/customer/${j.customer_id}">${esc(j.cname)}</a>${j.corg && j.corg !== j.cname ? ' · ' + esc(j.corg) : ''}${j.cphone ? ' · <a href="tel:' + esc(j.cphone) + '">' + esc(j.cphone) + '</a>' : ''}${j.cemail ? ' · <a href="mailto:' + esc(j.cemail) + '">' + esc(j.cemail) + '</a>' : ''}${j.assigned ? ' · looked after by ' + esc(j.assigned) : ''}${j.due ? ` · <b${late(j) ? ' style="color:#B91C1C"' : ''}>${late(j) ? 'Overdue, was due' : 'Due'} ${niceDate(j.due)}</b>` : ''}${j.enquiry_id ? ` · <a href="/admin/enquiry/${j.enquiry_id}">Original enquiry</a>` : ''}</p>
+<p>Job #${j.id}${j.pname ? ` · part of <a href="/admin/project/${j.project_id}"><b>${esc(j.pname)}</b></a>` : ''} · <a href="/admin/customer/${j.customer_id}">${esc(j.cname)}</a>${j.corg && j.corg !== j.cname ? ' · ' + esc(j.corg) : ''}${j.cphone ? ' · <a href="tel:' + esc(j.cphone) + '">' + esc(j.cphone) + '</a>' : ''}${j.cemail ? ' · <a href="mailto:' + esc(j.cemail) + '">' + esc(j.cemail) + '</a>' : ''}${j.assigned ? ' · looked after by ' + esc(j.assigned) : ''}${j.due ? ` · <b${late(j) ? ' style="color:#B91C1C"' : ''}>${late(j) ? 'Overdue, was due' : 'Due'} ${niceDate(j.due)}</b>` : ''}${j.enquiry_id ? ` · <a href="/admin/enquiry/${j.enquiry_id}">Original enquiry</a>` : ''}</p>
 ${steps}<p style="font-size:.85rem;color:#64748b;margin-top:-.5rem">${esc(STAGE_HELP[j.stage] || '')}</p>${move}</div>
 ${alert}${jobForm(j, s)}${artCard}
 <div class="card"><h2 style="margin-top:0">Notes and history</h2><form method="post" class="row" style="margin-bottom:.8rem">${csrf}<input type="hidden" name="action" value="note"><input name="note" maxlength="2000" placeholder="Add a note, e.g. customer rang, wants gold foil" style="flex:1;min-width:220px;padding:.5rem .6rem;border:1px solid #cbd5e1;border-radius:6px"><button>Add note</button></form>
@@ -314,10 +329,42 @@ ${alert}${jobForm(j, s)}${artCard}
       page(res, cu.name, `<p><a href="/admin/customers">&larr; Customers</a></p><h1>${esc(cu.name)} <a class="btn" href="/admin/job/new?customer=${id}">+ New job for this customer</a></h1>
 ${owing.length ? `<div class="card warn"><b>Invoiced and not yet paid: ${money(owing.reduce((a, j) => a + j.invoice_cents, 0))}</b><br>${owing.map(j => `Invoice ${esc(j.invoice_no)} · ${money(j.invoice_cents)} · <a href="/admin/job/${j.id}">${esc(j.title)}</a>`).join('<br>')}</div>` : ''}
 <form class="card" method="post">${csrf}<div class="grid2"><label>Name <input name="name" required value="${esc(cu.name)}"></label><label>Business, school or shul <input name="org" value="${esc(cu.org)}"></label><label>Email <input name="email" type="email" value="${esc(cu.email)}"></label><label>Phone <input name="phone" value="${esc(cu.phone)}"></label><label class="wide">Notes about this customer, e.g. their usual order or agreed prices (only staff see these) <textarea name="notes">${esc(cu.notes)}</textarea></label></div><p><button>Save</button></p></form>
-<h2>Jobs</h2>${jobTable(jobs)}
+${(() => { const ps = db.prepare('SELECT * FROM projects WHERE customer_id=? ORDER BY id DESC').all(id); return ps.length ? '<h2>Projects</h2><div class="tabs">' + ps.map(x => `<a href="/admin/project/${x.id}">${esc(x.name)}</a>`).join('') + '</div>' : ''; })()}<h2>Jobs</h2>${jobTable(jobs)}
 ${pays.length ? `<h2>Paid online</h2><table><tr><th>When</th><th>Invoice</th><th>Amount</th></tr>${pays.map(r => `<tr><td>${melb(r.paid_at)}</td><td>${esc(r.invoice)}</td><td>${money(r.amount_cents)}</td></tr>`).join('')}</table>` : ''}`, s);
       return true;
     }
+
+    // ----- projects: several jobs for one customer under one name -----
+    if (p === '/admin/projects') {
+      const rows = db.prepare('SELECT p.*, c.name cname FROM projects p JOIN customers c ON c.id=p.customer_id ORDER BY p.id DESC LIMIT 500').all().map(pr => {
+        const js = db.prepare('SELECT stage, invoice_cents, quote_cents FROM jobs WHERE project_id=?').all(pr.id);
+        return Object.assign(pr, { n: js.length, done: js.filter(x => ['ready', 'collected', 'paid'].includes(x.stage)).length, paid: js.filter(x => x.stage === 'paid').length, value: js.reduce((a, x) => a + (x.invoice_cents != null ? x.invoice_cents : (x.quote_cents || 0)), 0) });
+      });
+      page(res, 'Projects', `<h1>Projects</h1><p style="color:#5B6777;margin-top:-.6rem">A project groups several jobs for one customer, such as everything for one simcha. To start one, give a job a project name.</p>
+<table><tr><th>Project</th><th>Customer</th><th>Date</th><th>Jobs</th><th>Printed</th><th>Paid</th><th>Value</th></tr>${rows.map(r => `<tr><td><a href="/admin/project/${r.id}">${esc(r.name)}</a></td><td>${esc(r.cname)}</td><td>${niceDate(r.event_date)}</td><td>${r.n}</td><td>${r.done} of ${r.n}</td><td>${r.paid} of ${r.n}</td><td>${money(r.value)}</td></tr>`).join('') || '<tr><td colspan="7">No projects yet.</td></tr>'}</table>`, s);
+      return true;
+    }
+    m = p.match(/^\/admin\/project\/(\d+)$/);
+    if (m) {
+      const id = +m[1];
+      if (f) {
+        const name = clean(f.get('name'), 120);
+        if (name) db.prepare('UPDATE projects SET name=?, event_date=?, notes=? WHERE id=?').run(name, isDay(f.get('event_date')) ? f.get('event_date') : '', clean(f.get('notes'), 5000), id);
+        redirect(res, '/admin/project/' + id); return true;
+      }
+      const pr = db.prepare('SELECT p.*, c.name cname FROM projects p JOIN customers c ON c.id=p.customer_id WHERE p.id=?').get(id);
+      if (!pr) { page(res, 'Not found', '<div class="card">No such project.</div>', s, 404); return true; }
+      const js = db.prepare(JOBQ + ' WHERE j.project_id=? ORDER BY j.id').all(id);
+      const sum = k => js.reduce((a, x) => a + (x[k] || 0), 0), paidSum = js.filter(x => x.stage === 'paid').reduce((a, x) => a + (x.invoice_cents || 0), 0);
+      page(res, pr.name, `<p><a href="/admin/projects">&larr; Projects</a></p><h1>${esc(pr.name)} <a class="btn" href="/admin/job/new?project=${id}">+ Add a job to this project</a></h1>
+<p style="margin-top:-.6rem"><a href="/admin/customer/${pr.customer_id}">${esc(pr.cname)}</a>${pr.event_date ? ' · ' + niceDate(pr.event_date) : ''}</p>
+<div class="stats"><div class="card"><b>${js.length}</b>jobs in this project</div><div class="card"><b>${js.filter(x => ['ready', 'collected', 'paid'].includes(x.stage)).length} of ${js.length}</b>printed</div><div class="card"><b>${money(sum('quote_cents'))}</b>quoted</div><div class="card"><b>${money(sum('invoice_cents'))}</b>invoiced</div><div class="card"><b>${money(paidSum)}</b>paid</div><div class="card"><b>${money(sum('invoice_cents') - paidSum)}</b>still owed</div></div>
+${jobTable(js)}
+<form class="card" method="post" style="margin-top:1rem">${csrf}<div class="grid2"><label>Project name <input name="name" required maxlength="120" value="${esc(pr.name)}"></label><label>Date of the event (if there is one) <input type="date" name="event_date" value="${esc(pr.event_date)}"></label><label class="wide">Notes about the whole project <textarea name="notes">${esc(pr.notes)}</textarea></label></div><p><button>Save</button></p></form>`, s);
+      return true;
+    }
+
+    if (await MONEY.route(req, res, url, s, f, csrf)) return true;
 
     // ----- settings and connections -----
     if (p === '/admin/settings') {
@@ -345,7 +392,7 @@ ${row(!!key, 'Online card payments (Stripe)', key ? (key.startsWith('sk_live') ?
 ${row(mailOn, 'Email alerts to staff', mailOn ? 'New enquiries and payments are emailed to ' + esc(E.NOTIFY_EMAILS) + '.' : 'Enquiries are saved here but nobody is emailed.')}
 ${row(!!E.GOOGLE_CLIENT_ID, 'Google sign-in for this dashboard', 'Only the email addresses on the admin list can sign in.')}
 ${row(!!E.GOOGLE_PLACES_KEY, 'Google reviews on the home page', E.GOOGLE_PLACES_KEY ? 'Reviews are pulled from Google once a day.' : 'The reviews section stays hidden until a Google Maps key is added.')}
-${row((E.MCP_TOKEN || '').length >= 24, 'Claude connector', (E.MCP_TOKEN || '').length >= 24 ? 'Claude can read jobs, customers and enquiries. It cannot change anything.' : 'Lets you ask Claude about jobs and customers. Read-only. Off until a secret token is set.')}
+${row((E.MCP_TOKEN || '').length >= 24, 'Claude connector', (E.MCP_TOKEN || '').length >= 24 ? (E.MCP_WRITE === '1' ? 'Claude can read jobs, customers and enquiries, and can add jobs, notes, artwork versions and move stages. It cannot email anyone or touch money.' : 'Claude can read jobs, customers and enquiries. It cannot change anything.') : 'Lets you ask Claude about jobs and customers. Read-only. Off until a secret token is set.')}
 ${row(null, 'Xero (invoices and bills)', 'Planned: create the invoice automatically when a job is marked ready, and show what is owed. Needs Xero access.')}
 ${row(null, 'Email intake', 'Planned: turn customer emails into jobs and attach artwork versions automatically. Needs access to the mailbox.')}
 ${row(null, 'Phone assistant', 'Planned: the caller lookup it needs is already built into the Claude connector.')}
@@ -368,7 +415,7 @@ ${row(null, 'Phone assistant', 'Planned: the caller lookup it needs is already b
   function dashCards() {
     const open = db.prepare("SELECT * FROM jobs WHERE stage!='paid'").all(), wk = dayIn(7 * 864e5);
     const card = (href, n, label) => `<a class="card" style="text-decoration:none;color:inherit" href="${href}"><b>${n}</b>${label}</a>`;
-    return `<h2>Jobs</h2><div class="stats">${card('/admin/jobs', open.length, 'open jobs')}${card('/admin/jobs?view=list', open.filter(j => j.due && j.due <= wk && !['ready', 'collected'].includes(j.stage)).length, 'due in the next 7 days')}${card('/admin/jobs', open.filter(j => j.stage === 'ready').length, 'ready, waiting for the customer')}${card('/admin/jobs?view=invoice', open.filter(needsInvoice).length, 'printed, invoice not sent')}${card('/admin/jobs?view=unpaid', money(open.filter(unpaid).reduce((a, j) => a + (j.invoice_cents || 0), 0)), 'invoiced, not yet paid')}</div>`;
+    return `<h2>Jobs</h2><div class="stats">${card('/admin/jobs', open.length, 'open jobs')}${card('/admin/jobs?view=list', open.filter(j => j.due && j.due <= wk && !['ready', 'collected'].includes(j.stage)).length, 'due in the next 7 days')}${card('/admin/jobs', open.filter(j => j.stage === 'ready').length, 'ready, waiting for the customer')}${card('/admin/jobs?view=invoice', open.filter(needsInvoice).length, 'printed, invoice not sent')}${card('/admin/jobs?view=unpaid', money(open.filter(unpaid).reduce((a, j) => a + (j.invoice_cents || 0), 0)), 'invoiced, not yet paid')}${MONEY.dashCard()}</div>`;
   }
 
   // ---------- Claude connector (MCP over HTTP). Read-only. Address: /mcp/<MCP_TOKEN> ----------
@@ -382,8 +429,42 @@ ${row(null, 'Phone assistant', 'Planned: the caller lookup it needs is already b
     { name: 'list_new_enquiries', description: 'Website enquiries that nobody has dealt with yet.', inputSchema: { type: 'object', properties: {} } },
     { name: 'lookup_caller', description: 'For the phone assistant: look up a caller by phone number. Returns who they are and their latest jobs. The balance owed is included only when the number matches the phone number on the customer record; otherwise say that the balance will be emailed to the address on file.', inputSchema: { type: 'object', properties: { phone: { type: 'string' } }, required: ['phone'] } },
   ];
+  const WRITE_TOOLS = [
+    { name: 'add_job_note', description: 'Add a note to a job\'s history, for example after a phone call or an email from the customer.', inputSchema: { type: 'object', properties: { id: { type: 'integer' }, note: { type: 'string' } }, required: ['id', 'note'] } },
+    { name: 'create_job', description: 'Create a new job. The customer is matched by email or phone if they already exist. Use project to group several jobs for one customer.', inputSchema: { type: 'object', properties: { customer_name: { type: 'string' }, customer_email: { type: 'string' }, customer_phone: { type: 'string' }, organisation: { type: 'string' }, title: { type: 'string' }, details: { type: 'string' }, due: { type: 'string', description: 'YYYY-MM-DD' }, looked_after_by: { type: 'string' }, project: { type: 'string' }, quote: { type: 'number', description: 'dollars' } }, required: ['customer_name', 'title'] } },
+    { name: 'move_job', description: 'Move a job to another stage.', inputSchema: { type: 'object', properties: { id: { type: 'integer' }, stage: { type: 'string', enum: STAGES } }, required: ['id', 'stage'] } },
+    { name: 'add_artwork_version', description: 'Record a new artwork version on a job: what changed and a link to the email or file.', inputSchema: { type: 'object', properties: { id: { type: 'integer' }, note: { type: 'string' }, link: { type: 'string' } }, required: ['id', 'note'] } },
+  ];
+  const canWrite = () => E.MCP_WRITE === '1';
+  function writeTool(name, a, base) {
+    const who = 'Claude';
+    if (name === 'create_job') {
+      const f = new URLSearchParams({ cname: a.customer_name || '', cemail: a.customer_email || '', cphone: a.customer_phone || '', corg: a.organisation || '' });
+      const cid = findOrMakeCustomer(f), title = clean(a.title, 160);
+      if (!cid || !title) return { error: 'A job needs a customer name and a title.' };
+      const id = insertJob(cid, { title, details: clean(a.details, 5000), due: isDay(a.due) ? a.due : '', handover: 'pickup', quote: a.quote != null ? cents(a.quote) : null, invoice_no: '', invoice: null, assigned: clean(a.looked_after_by, 60), project: clean(a.project, 120) }, 'enquiry', null);
+      log(id, who, 'Job created');
+      return { created: true, id, link: `${base}/admin/job/${id}` };
+    }
+    const j = db.prepare('SELECT * FROM jobs WHERE id=?').get(+a.id);
+    if (!j) return { error: 'No job with that number.' };
+    if (name === 'add_job_note') { const n = clean(a.note, 2000); if (!n) return { error: 'Empty note.' }; log(j.id, who, n); db.prepare('UPDATE jobs SET updated=? WHERE id=?').run(now(), j.id); return { saved: true }; }
+    if (name === 'move_job') {
+      if (!STAGES.includes(a.stage)) return { error: 'Unknown stage.' };
+      if (a.stage !== j.stage) { db.prepare('UPDATE jobs SET stage=?, updated=?, ready_at=COALESCE(ready_at,?), paid_at=? WHERE id=?').run(a.stage, now(), a.stage === 'ready' ? now() : null, a.stage === 'paid' ? now() : j.paid_at, j.id); log(j.id, who, `Moved from "${j.stage}" to "${a.stage}"`); }
+      return { saved: true, stage: a.stage, invoice_not_sent: needsInvoice(Object.assign({}, j, { stage: a.stage })) || undefined };
+    }
+    if (name === 'add_artwork_version') {
+      const link = /^https?:\/\/\S+$/i.test(a.link || '') ? clean(a.link, 600) : '';
+      db.prepare('INSERT INTO artwork(job_id,at,who,note,link,preview) VALUES(?,?,?,?,?,?)').run(j.id, now(), who, clean(a.note, 1000), link, '');
+      const n = db.prepare('SELECT COUNT(*) n FROM artwork WHERE job_id=?').get(j.id).n; log(j.id, who, 'Artwork version ' + n + ' added');
+      return { saved: true, version: n };
+    }
+    return null;
+  }
   function callTool(name, a, base) {
     a = a || {};
+    if (WRITE_TOOLS.some(x => x.name === name)) return canWrite() ? writeTool(name, a, base) : { error: 'Changes through Claude are switched off for this connector.' };
     if (name === 'todays_summary') return summary(base);
     if (name === 'list_open_jobs') return openJobs().filter(j => (!a.stage || j.stage === a.stage) && (!a.looked_after_by || String(j.assigned).toLowerCase() === String(a.looked_after_by).toLowerCase())).map(j => jobOut(j, base));
     if (name === 'get_job') {
@@ -425,7 +506,7 @@ ${row(null, 'Phone assistant', 'Planned: the caller lookup it needs is already b
       const ok = result => ({ jsonrpc: '2.0', id: m.id, result });
       if (m.method === 'initialize') return ok({ protocolVersion: (m.params && m.params.protocolVersion) || '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'Weis Printing', version: '1' }, instructions: 'Read-only view of Weis Printing jobs, customers and website enquiries. Amounts are Australian dollars.' });
       if (m.method === 'ping') return ok({});
-      if (m.method === 'tools/list') return ok({ tools: TOOLS });
+      if (m.method === 'tools/list') return ok({ tools: canWrite() ? TOOLS.concat(WRITE_TOOLS) : TOOLS });
       if (m.method === 'tools/call') {
         const out = callTool(m.params && m.params.name, m.params && m.params.arguments, base);
         if (out === null) return { jsonrpc: '2.0', id: m.id, error: { code: -32602, message: 'Unknown tool' } };
@@ -438,5 +519,5 @@ ${row(null, 'Phone assistant', 'Planned: the caller lookup it needs is already b
     json(res, 200, out);
   }
 
-  return { route, onPaid, dashCards, mcp, navLinks: '<a href="/admin/jobs">Jobs</a><a href="/admin/customers">Customers</a>', navEnd: '<a href="/admin/settings">Settings</a>' };
+  return { route, onPaid, dashCards, mcp };
 };
