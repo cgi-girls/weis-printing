@@ -68,8 +68,8 @@ const CORE = {
 };
 if (DRAFT) CORE.story = ['Our Story | Weis Printing', 'Weis Printing is a family-owned print business in Caulfield North, Melbourne, printing since 1968.'];
 function pageMeta(slug) {
-  if (CORE[slug]) return CORE[slug];
-  const d = DETAIL[slug];
+  if (Object.hasOwn(CORE, slug)) return CORE[slug];
+  const d = Object.hasOwn(DETAIL, slug) && DETAIL[slug];
   if (d) return [`${d.title}${d.em ? ' ' + d.em : ''} | Weis Printing`, d.intro];
   return null;
 }
@@ -109,7 +109,7 @@ function readBody(req, limit = 100 * 1024) {
 }
 const clean = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, max);
 const isEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
-const ipOf = req => (String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '';
+const ipOf = req => String(req.headers['x-real-ip'] || '').trim() || String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.socket.remoteAddress || '';   // set by the host's proxy, not by the visitor
 const isLocal = req => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '');
 const baseUrl = req => (E.SITE_URL || '').replace(/\/$/, '') || `${isLocal(req) ? 'http' : 'https'}://${req.headers.host}`;
 const hits = new Map();
@@ -117,6 +117,7 @@ function limited(key, max, ms) {       // simple per-IP limit
   const now = Date.now(), a = (hits.get(key) || []).filter(t => now - t < ms);
   a.push(now); hits.set(key, a); return a.length > max;
 }
+setInterval(() => { const now = Date.now(); for (const [k, a] of hits) if (!a.some(t => now - t < 15 * 60e3)) hits.delete(k); }, 15 * 60e3).unref();
 const hmac = s => crypto.createHmac('sha256', SECRET).update(s).digest('base64url');
 const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 function cookies(req) { const o = {}; String(req.headers.cookie || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = p.slice(i + 1).trim(); }); return o; }
@@ -136,7 +137,7 @@ async function sendMail(subject, text, replyTo) {
   if (!E.RESEND_API_KEY || !E.MAIL_FROM || !to.length) { console.log('[mail not configured] ' + subject); return false; }
   try {
     const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + E.RESEND_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: E.MAIL_FROM, to, subject, text, reply_to: replyTo || undefined }) });
+      body: JSON.stringify({ from: E.MAIL_FROM, to, subject: String(subject).replace(/[\r\n]+/g, ' ').slice(0, 200), text, reply_to: replyTo || undefined }) });
     if (!r.ok) console.error('[mail failed]', r.status, await r.text());
     return r.ok;
   } catch (e) { console.error('[mail failed]', e.message); return false; }
@@ -195,7 +196,7 @@ async function apiStripeHook(req, res) {
   const raw = (await readBody(req, 512 * 1024)).toString('utf8');
   if (!stripeSigOk(raw, req.headers['stripe-signature'], E.STRIPE_WEBHOOK_SECRET)) return json(res, 400, { error: 'bad signature' });
   const ev = JSON.parse(raw), s = ev.data && ev.data.object;
-  if (ev.type === 'checkout.session.completed' && s && s.payment_status === 'paid') {
+  if (s && ((ev.type === 'checkout.session.completed' && s.payment_status === 'paid') || ev.type === 'checkout.session.async_payment_succeeded')) {
     const row = db.prepare('SELECT * FROM payments WHERE stripe_session=?').get(s.id);
     if (row && row.status !== 'paid') {
       db.prepare("UPDATE payments SET status='paid', stripe_intent=?, paid_at=? WHERE id=?").run(String(s.payment_intent || ''), now(), row.id);
@@ -256,7 +257,7 @@ function startSession(req, res, email) {
   setCookie(res, req, 'wp_s', body + '.' + hmac(body), 12 * 3600);
 }
 async function admin(req, res, url) {
-  const p = url.pathname, devOk = E.DEV_LOGIN === '1' && isLocal(req);
+  const p = url.pathname, devOk = E.DEV_LOGIN === '1' && isLocal(req) && !req.headers['x-forwarded-for'] && /^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(req.socket.remoteAddress || '');
   if (!SECRET || !ADMINS.length) return send(res, 503, adminShell('Not set up', '<div class="card"><h1>Admin is not set up yet</h1><p>Set ADMIN_EMAILS to switch it on.</p></div>'));
   if (p === '/admin/login') {
     if (devOk && url.searchParams.get('dev') === '1') { startSession(req, res, ADMINS[0]); res.writeHead(302, { Location: '/admin' }); return res.end(); }
@@ -311,7 +312,7 @@ ${JOBS ? JOBS.dashCards() : ''}<h2>Latest enquiries</h2>${enqTable(rows)}<p><a h
     const e = db.prepare('SELECT * FROM enquiries WHERE id=?').get(id);
     if (!e) return send(res, 404, adminShell('Not found', '<div class="card">No such enquiry.</div>', s));
     const toJob = JOBS ? ` · <a href="/admin/job/new?enquiry=${e.id}">Turn into a job</a>` : '';
-    const reply = isEmail(e.email) ? `<a href="mailto:${esc(e.email)}?subject=${encodeURIComponent('Your Weis Printing enquiry')}">Reply by email</a>` : '';
+    const reply = isEmail(e.email) ? `<a href="mailto:${esc(encodeURIComponent(e.email))}?subject=${encodeURIComponent('Your Weis Printing enquiry')}">Reply by email</a>` : '';
     return send(res, 200, adminShell('Enquiry', `<p><a href="/admin/enquiries">&larr; All enquiries</a></p><div class="card"><h1>${esc(e.name)} <span class="tag ${esc(e.status)}">${esc(e.status)}</span></h1>
 <p>${melb(e.created)} · ${esc(e.product || 'No product chosen')} · from the ${esc(e.source)} form</p>
 <p>${esc(e.email)} ${e.phone ? '· <a href="tel:' + esc(e.phone) + '">' + esc(e.phone) + '</a>' : ''} ${reply ? '· ' + reply : ''}${toJob}</p><pre>${esc(e.message)}</pre></div>

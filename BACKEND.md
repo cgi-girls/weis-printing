@@ -37,9 +37,9 @@ If the board is kept up to date, everything else (who to chase, what is owed, wh
 
 - **Website enquiry → job.** The enquiry is saved, emailed to staff, and can be turned into a job. The customer is matched by email or phone so one person does not become two records.
 - **Job marked ready → customer told → paid.** When a ready job has an invoice number and amount, the job page writes the "ready to collect" email and a payment link that opens the pay page already filled in. Staff send it from their own email. A payment reminder is written the same way.
-- **Customer pays online → job closes.** When Stripe confirms a payment, any job with that invoice number moves to "paid" by itself and the history says so.
+- **Customer pays online → job closes.** When Stripe confirms a payment, any job with that invoice number moves to "paid" by itself, but only if the amount covers the invoice in full. A smaller payment is written into the job's history and the job stays open.
 - **Morning summary.** Optional email to staff at 7 am, Sunday to Friday: overdue, due today, printed with no invoice, ready, unpaid. Off until switched on in Settings.
-- **Claude connector.** Optional. Lets a Claude account ask questions like "what is overdue?" or "what does Example School owe?". By default it can only read. With a second switch it can also add jobs, notes and artwork versions and move a job between stages; it can never email anyone or touch money. It also holds the lookup the phone assistant will need: given a caller's number it returns who they are, their latest job and the likely reason for the call, and it gives the balance **only** when the number matches the customer record.
+- **Claude connector.** Optional. Lets a Claude account ask questions like "what is overdue?" or "what does Example School owe?". By default it can only read. With a second switch it can also add jobs, notes and artwork versions and move a job between stages; it can never email anyone or mark anything paid. It also holds the lookup the phone assistant will need: given a caller's number it returns who they are, their latest job and the likely reason for the call, and it gives the balance **only** when the number matches the customer record.
 
 ## What never happens automatically
 

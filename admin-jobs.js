@@ -91,8 +91,8 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
 
   function findOrMakeCustomer(f) {
     const name = clean(f.get('cname'), 120), email = clean(f.get('cemail'), 200).toLowerCase(), phone = clean(f.get('cphone'), 40), org = clean(f.get('corg'), 120);
-    let row = null;
-    if (isEmail(email)) row = db.prepare('SELECT * FROM customers WHERE lower(email)=?').get(email);
+    let row = +f.get('customer_id') ? db.prepare('SELECT * FROM customers WHERE id=?').get(+f.get('customer_id')) : null;
+    if (!row && isEmail(email)) row = db.prepare('SELECT * FROM customers WHERE lower(email)=?').get(email);
     if (!row && digits(phone).length >= 8) row = db.prepare('SELECT * FROM customers').all().find(x => samePhone(x.phone, phone)) || null;
     if (row) return row.id;
     if (!name) return null;
@@ -158,8 +158,8 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
       const hour = +new Date().toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', hour: '2-digit', hour12: false });
       const dow = new Date().toLocaleDateString('en-AU', { timeZone: 'Australia/Melbourne', weekday: 'short' });
       if (hour !== 7 || dow === 'Sat' || getSet('digest_last') === today()) return;
-      putSet('digest_last', today());
-      sendMail('Weis Printing: today\'s jobs', summary(siteBase()).text);
+      const day = today(); putSet('digest_last', day);            // set first so two timers cannot both send
+      sendMail('Weis Printing: today\'s jobs', summary(siteBase()).text).then(ok => { if (!ok) putSet('digest_last', ''); });
     } catch (e) { console.error('[summary]', e.message); }
   }, 10 * 60e3).unref();
 
@@ -212,6 +212,7 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
       if (cq) cu = db.prepare('SELECT * FROM customers WHERE id=?').get(cq) || cu;
       const pq = +url.searchParams.get('project'); if (pq) { const pr = db.prepare('SELECT * FROM projects WHERE id=?').get(pq); if (pr) { j.pname = pr.name; j.customer_id = pr.customer_id; cu = db.prepare('SELECT * FROM customers WHERE id=?').get(pr.customer_id) || cu; } }
       if (eq) { const e = db.prepare('SELECT * FROM enquiries WHERE id=?').get(eq); if (e) { cu = { name: e.name, org: '', email: e.email, phone: e.phone }; j = { title: e.product || '', details: e.message || '' }; extra = `<input type="hidden" name="enquiry_id" value="${eq}">`; } }
+      if (cu.id) extra += `<input type="hidden" name="customer_id" value="${cu.id}">`;
       extra += `<div class="grid2" style="margin-bottom:1rem"><label>Customer name <input name="cname" required maxlength="120" value="${esc(cu.name)}"></label><label>Business, school or shul (if any) <input name="corg" maxlength="120" value="${esc(cu.org)}"></label><label>Email <input name="cemail" type="email" value="${esc(cu.email)}"></label><label>Phone <input name="cphone" value="${esc(cu.phone)}"></label></div><p style="font-size:.82rem;color:#64748b;margin-top:-.4rem">If this email or phone already belongs to a customer, the job is added to that customer.</p>`;
       page(res, 'New job', '<p><a href="/admin/jobs">&larr; Jobs</a></p><h1>New job</h1>' + jobForm(j, s, extra), s); return true;
     }
@@ -280,7 +281,7 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
         const link = payLink(baseUrl(req), j), amt = j.invoice_cents != null ? ' for ' + money(j.invoice_cents) : '';
         const msg = `Hi ${first},\n\nYour order (${j.title}) is ready${j.handover === 'delivery' ? ' and we will be in touch about delivery' : ' to collect from Weis Printing, 296 Orrong Road, Caulfield North'}.\n\nInvoice ${j.invoice_no}${amt} can be paid online here:\n${link}\n\nIf you have any questions, call us on 0414 332 990.\n\nThank you,\nWeis Printing`;
         const remind = `Hi ${first},\n\nA friendly reminder that invoice ${j.invoice_no}${amt} for your order (${j.title}) is still open.\n\nYou can pay online here:\n${link}\n\nIf you have already paid, thank you, and please ignore this. Any questions, call us on 0414 332 990.\n\nThank you,\nWeis Printing`;
-        const mail = (subject, body, label, ghost) => `<a class="btn${ghost ? ' ghost' : ''}" style="margin-left:0" href="mailto:${esc(j.cemail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}">${label}</a>`;
+        const mail = (subject, body, label, ghost) => `<a class="btn${ghost ? ' ghost' : ''}" style="margin-left:0" href="mailto:${esc(encodeURIComponent(j.cemail))}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}">${label}</a>`;
         const waited = daysSince(j.ready_at);
         alert = `<div class="card good"><b>${j.stage === 'ready' ? 'Ready. Tell the customer.' : 'Collected. Waiting for payment.'}</b>${waited != null ? ` <small style="color:#64748b">Ready ${waited} day${waited === 1 ? '' : 's'} ago.</small>` : ''}<p style="margin:.5rem 0">Payment link for this invoice: <a href="${esc(link)}">${esc(link)}</a></p>${isEmail(j.cemail) ? `<div class="row">${mail('Your Weis Printing order is ready', msg, 'Open a ready-to-send email')}${mail('Weis Printing invoice ' + j.invoice_no, remind, 'Open a payment reminder', true)}</div>` : '<span>No email on file for this customer. Call or text them.</span>'}<pre style="margin-top:.8rem;font-size:.85rem;color:#334155">${esc(msg)}</pre></div>`;
       }
@@ -296,7 +297,7 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
       const hist = db.prepare('SELECT * FROM job_events WHERE job_id=? ORDER BY id DESC').all(id);
       page(res, j.title, `<p><a href="/admin/jobs">&larr; Jobs</a></p>
 <div class="card"><h1 style="margin-top:0">${esc(j.title)} <span class="tag ${tagClass(j.stage)}">${esc(j.stage)}</span></h1>
-<p>Job #${j.id}${j.pname ? ` · part of <a href="/admin/project/${j.project_id}"><b>${esc(j.pname)}</b></a>` : ''} · <a href="/admin/customer/${j.customer_id}">${esc(j.cname)}</a>${j.corg && j.corg !== j.cname ? ' · ' + esc(j.corg) : ''}${j.cphone ? ' · <a href="tel:' + esc(j.cphone) + '">' + esc(j.cphone) + '</a>' : ''}${j.cemail ? ' · <a href="mailto:' + esc(j.cemail) + '">' + esc(j.cemail) + '</a>' : ''}${j.assigned ? ' · looked after by ' + esc(j.assigned) : ''}${j.due ? ` · <b${late(j) ? ' style="color:#B91C1C"' : ''}>${late(j) ? 'Overdue, was due' : 'Due'} ${niceDate(j.due)}</b>` : ''}${j.enquiry_id ? ` · <a href="/admin/enquiry/${j.enquiry_id}">Original enquiry</a>` : ''}</p>
+<p>Job #${j.id}${j.pname ? ` · part of <a href="/admin/project/${j.project_id}"><b>${esc(j.pname)}</b></a>` : ''} · <a href="/admin/customer/${j.customer_id}">${esc(j.cname)}</a>${j.corg && j.corg !== j.cname ? ' · ' + esc(j.corg) : ''}${j.cphone ? ' · <a href="tel:' + esc(j.cphone) + '">' + esc(j.cphone) + '</a>' : ''}${j.cemail ? ' · <a href="mailto:' + esc(encodeURIComponent(j.cemail)) + '">' + esc(j.cemail) + '</a>' : ''}${j.assigned ? ' · looked after by ' + esc(j.assigned) : ''}${j.due ? ` · <b${late(j) ? ' style="color:#B91C1C"' : ''}>${late(j) ? 'Overdue, was due' : 'Due'} ${niceDate(j.due)}</b>` : ''}${j.enquiry_id ? ` · <a href="/admin/enquiry/${j.enquiry_id}">Original enquiry</a>` : ''}</p>
 ${steps}<p style="font-size:.85rem;color:#64748b;margin-top:-.5rem">${esc(STAGE_HELP[j.stage] || '')}</p>${move}</div>
 ${alert}${jobForm(j, s)}${artCard}
 <div class="card"><h2 style="margin-top:0">Notes and history</h2><form method="post" class="row" style="margin-bottom:.8rem">${csrf}<input type="hidden" name="action" value="note"><input name="note" maxlength="2000" placeholder="Add a note, e.g. customer rang, wants gold foil" style="flex:1;min-width:220px;padding:.5rem .6rem;border:1px solid #cbd5e1;border-radius:6px"><button>Add note</button></form>
@@ -392,7 +393,7 @@ ${row(!!key, 'Online card payments (Stripe)', key ? (key.startsWith('sk_live') ?
 ${row(mailOn, 'Email alerts to staff', mailOn ? 'New enquiries and payments are emailed to ' + esc(E.NOTIFY_EMAILS) + '.' : 'Enquiries are saved here but nobody is emailed.')}
 ${row(!!E.GOOGLE_CLIENT_ID, 'Google sign-in for this dashboard', 'Only the email addresses on the admin list can sign in.')}
 ${row(!!E.GOOGLE_PLACES_KEY, 'Google reviews on the home page', E.GOOGLE_PLACES_KEY ? 'Reviews are pulled from Google once a day.' : 'The reviews section stays hidden until a Google Maps key is added.')}
-${row((E.MCP_TOKEN || '').length >= 24, 'Claude connector', (E.MCP_TOKEN || '').length >= 24 ? (E.MCP_WRITE === '1' ? 'Claude can read jobs, customers and enquiries, and can add jobs, notes, artwork versions and move stages. It cannot email anyone or touch money.' : 'Claude can read jobs, customers and enquiries. It cannot change anything.') : 'Lets you ask Claude about jobs and customers. Read-only. Off until a secret token is set.')}
+${row((E.MCP_TOKEN || '').length >= 24, 'Claude connector', (E.MCP_TOKEN || '').length >= 24 ? (E.MCP_WRITE === '1' ? 'Claude can read jobs, customers and enquiries, and can add jobs, notes, artwork versions and move stages. It cannot email anyone or mark anything paid.' : 'Claude can read jobs, customers and enquiries. It cannot change anything.') : 'Lets you ask Claude about jobs and customers. Read-only. Off until a secret token is set.')}
 ${row(null, 'Xero (invoices and bills)', 'Planned: create the invoice automatically when a job is marked ready, and show what is owed. Needs Xero access.')}
 ${row(null, 'Email intake', 'Planned: turn customer emails into jobs and attach artwork versions automatically. Needs access to the mailbox.')}
 ${row(null, 'Phone assistant', 'Planned: the caller lookup it needs is already built into the Claude connector.')}
@@ -404,10 +405,19 @@ ${row(null, 'Phone assistant', 'Planned: the caller lookup it needs is already b
 
   // Called by the Stripe webhook when an online payment succeeds: close any job with that invoice number.
   function onPaid(invoiceText, amountCents) {
-    for (const inv of String(invoiceText || '').split(/[,;\s]+/).map(x => x.trim()).filter(Boolean)) {
-      for (const j of db.prepare("SELECT id FROM jobs WHERE invoice_no=? AND stage!='paid'").all(inv)) {
+    const nums = [...new Set(String(invoiceText || '').split(/[,;\s]+/).map(x => x.trim()).filter(Boolean))];
+    const jobs = []; for (const inv of nums) for (const j of db.prepare("SELECT * FROM jobs WHERE invoice_no=? AND stage!='paid'").all(inv)) if (!jobs.some(x => x.id === j.id)) jobs.push(j);
+    if (!jobs.length) return;
+    const allPriced = jobs.every(j => j.invoice_cents != null && j.invoice_cents > 0), total = jobs.reduce((a, j) => a + (j.invoice_cents || 0), 0);
+    if (allPriced && amountCents >= total) {
+      for (const j of jobs) {
         db.prepare("UPDATE jobs SET stage='paid', paid_at=?, updated=? WHERE id=?").run(now(), now(), j.id);
         log(j.id, 'website', `Paid online (${money(amountCents)} received for invoice ${invoiceText})`);
+      }
+    } else {
+      for (const j of jobs) {
+        db.prepare('UPDATE jobs SET updated=? WHERE id=?').run(now(), j.id);
+        log(j.id, 'website', `Online payment of ${money(amountCents)} received for invoice ${invoiceText}. ${allPriced ? 'That is less than the ' + money(total) + ' invoiced, so this job was NOT marked paid.' : 'This job has no invoice amount recorded, so it was NOT marked paid.'} Check it and mark it paid by hand if it is settled.`);
       }
     }
   }
@@ -415,7 +425,7 @@ ${row(null, 'Phone assistant', 'Planned: the caller lookup it needs is already b
   function dashCards() {
     const open = db.prepare("SELECT * FROM jobs WHERE stage!='paid'").all(), wk = dayIn(7 * 864e5);
     const card = (href, n, label) => `<a class="card" style="text-decoration:none;color:inherit" href="${href}"><b>${n}</b>${label}</a>`;
-    return `<h2>Jobs</h2><div class="stats">${card('/admin/jobs', open.length, 'open jobs')}${card('/admin/jobs?view=list', open.filter(j => j.due && j.due <= wk && !['ready', 'collected'].includes(j.stage)).length, 'due in the next 7 days')}${card('/admin/jobs', open.filter(j => j.stage === 'ready').length, 'ready, waiting for the customer')}${card('/admin/jobs?view=invoice', open.filter(needsInvoice).length, 'printed, invoice not sent')}${card('/admin/jobs?view=unpaid', money(open.filter(unpaid).reduce((a, j) => a + (j.invoice_cents || 0), 0)), 'invoiced, not yet paid')}${MONEY.dashCard()}</div>`;
+    return `<h2>Jobs</h2><div class="stats">${card('/admin/jobs', open.length, 'open jobs')}${card('/admin/jobs?view=list', open.filter(j => j.due && j.due >= today() && j.due <= wk && !['ready', 'collected'].includes(j.stage)).length, 'due in the next 7 days')}${card('/admin/jobs', open.filter(j => j.stage === 'ready').length, 'ready, waiting for the customer')}${card('/admin/jobs?view=invoice', open.filter(needsInvoice).length, 'printed, invoice not sent')}${card('/admin/jobs?view=unpaid', money(open.filter(unpaid).reduce((a, j) => a + (j.invoice_cents || 0), 0)), 'invoiced, not yet paid')}${MONEY.dashCard()}</div>`;
   }
 
   // ---------- Claude connector (MCP over HTTP). Read-only. Address: /mcp/<MCP_TOKEN> ----------
@@ -432,7 +442,7 @@ ${row(null, 'Phone assistant', 'Planned: the caller lookup it needs is already b
   const WRITE_TOOLS = [
     { name: 'add_job_note', description: 'Add a note to a job\'s history, for example after a phone call or an email from the customer.', inputSchema: { type: 'object', properties: { id: { type: 'integer' }, note: { type: 'string' } }, required: ['id', 'note'] } },
     { name: 'create_job', description: 'Create a new job. The customer is matched by email or phone if they already exist. Use project to group several jobs for one customer.', inputSchema: { type: 'object', properties: { customer_name: { type: 'string' }, customer_email: { type: 'string' }, customer_phone: { type: 'string' }, organisation: { type: 'string' }, title: { type: 'string' }, details: { type: 'string' }, due: { type: 'string', description: 'YYYY-MM-DD' }, looked_after_by: { type: 'string' }, project: { type: 'string' }, quote: { type: 'number', description: 'dollars' } }, required: ['customer_name', 'title'] } },
-    { name: 'move_job', description: 'Move a job to another stage.', inputSchema: { type: 'object', properties: { id: { type: 'integer' }, stage: { type: 'string', enum: STAGES } }, required: ['id', 'stage'] } },
+    { name: 'move_job', description: 'Move a job to another stage. It cannot mark a job paid.', inputSchema: { type: 'object', properties: { id: { type: 'integer' }, stage: { type: 'string', enum: STAGES.filter(x => x !== 'paid') } }, required: ['id', 'stage'] } },
     { name: 'add_artwork_version', description: 'Record a new artwork version on a job: what changed and a link to the email or file.', inputSchema: { type: 'object', properties: { id: { type: 'integer' }, note: { type: 'string' }, link: { type: 'string' } }, required: ['id', 'note'] } },
   ];
   const canWrite = () => E.MCP_WRITE === '1';
@@ -451,6 +461,7 @@ ${row(null, 'Phone assistant', 'Planned: the caller lookup it needs is already b
     if (name === 'add_job_note') { const n = clean(a.note, 2000); if (!n) return { error: 'Empty note.' }; log(j.id, who, n); db.prepare('UPDATE jobs SET updated=? WHERE id=?').run(now(), j.id); return { saved: true }; }
     if (name === 'move_job') {
       if (!STAGES.includes(a.stage)) return { error: 'Unknown stage.' };
+      if (a.stage === 'paid') return { error: 'A job is marked paid by staff in the dashboard, or by itself when the customer pays online in full. It cannot be done from here.' };
       if (a.stage !== j.stage) { db.prepare('UPDATE jobs SET stage=?, updated=?, ready_at=COALESCE(ready_at,?), paid_at=? WHERE id=?').run(a.stage, now(), a.stage === 'ready' ? now() : null, a.stage === 'paid' ? now() : j.paid_at, j.id); log(j.id, who, `Moved from "${j.stage}" to "${a.stage}"`); }
       return { saved: true, stage: a.stage, invoice_not_sent: needsInvoice(Object.assign({}, j, { stage: a.stage })) || undefined };
     }
@@ -504,7 +515,7 @@ ${row(null, 'Phone assistant', 'Planned: the caller lookup it needs is already b
     const one = m => {
       if (!m || m.id === undefined || m.id === null) return null;                    // notifications need no answer
       const ok = result => ({ jsonrpc: '2.0', id: m.id, result });
-      if (m.method === 'initialize') return ok({ protocolVersion: (m.params && m.params.protocolVersion) || '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'Weis Printing', version: '1' }, instructions: 'Read-only view of Weis Printing jobs, customers and website enquiries. Amounts are Australian dollars.' });
+      if (m.method === 'initialize') return ok({ protocolVersion: (m.params && m.params.protocolVersion) || '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'Weis Printing', version: '1' }, instructions: (canWrite() ? 'Weis Printing jobs, customers and website enquiries. You can read everything, and add jobs, notes and artwork versions and move jobs between stages. You cannot email anyone, mark anything paid or change money.' : 'Read-only view of Weis Printing jobs, customers and website enquiries.') + ' Amounts are Australian dollars.' });
       if (m.method === 'ping') return ok({});
       if (m.method === 'tools/list') return ok({ tools: canWrite() ? TOOLS.concat(WRITE_TOOLS) : TOOLS });
       if (m.method === 'tools/call') {
