@@ -6,7 +6,7 @@
 //   PORT, DATA_DIR            where to listen / where the database file lives
 //   SITE_URL                  e.g. https://weisprinting.com.au (used in links and redirects)
 //   SITE_INDEX=1              allow search engines (leave unset while this is a draft)
-//   SESSION_SECRET            long random string; required for admin sign-in
+//   SESSION_SECRET            optional; if unset the server creates its own and keeps it in DATA_DIR
 //   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ADMIN_EMAILS (comma separated)
 //   RESEND_API_KEY, MAIL_FROM, NOTIFY_EMAILS (comma separated)
 //   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
@@ -24,12 +24,17 @@ const ROOT = __dirname;
 const PORT = +(process.env.PORT || 8770);
 const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
 const E = process.env;
-const SECRET = E.SESSION_SECRET || '';
 const ADMINS = (E.ADMIN_EMAILS || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
 const FEE_PCT = 0, FEE_FIX = 0;   // no card surcharge: customers pay the invoice amount only
 const MIN_PAY = 10, MAX_PAY = 20000;
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
+// Sign-in secret: use SESSION_SECRET if given, otherwise make one once and keep it beside the database.
+const SECRET = E.SESSION_SECRET || (() => {
+  const f = path.join(DATA_DIR, 'session.key');
+  if (!fs.existsSync(f)) fs.writeFileSync(f, crypto.randomBytes(48).toString('base64url'), { mode: 0o600 });
+  return fs.readFileSync(f, 'utf8').trim();
+})();
 const db = new DatabaseSync(path.join(DATA_DIR, 'weis.db'));
 db.exec(`
 CREATE TABLE IF NOT EXISTS enquiries(
@@ -217,7 +222,7 @@ function startSession(req, res, email) {
 }
 async function admin(req, res, url) {
   const p = url.pathname, devOk = E.DEV_LOGIN === '1' && isLocal(req);
-  if (!SECRET || !ADMINS.length) return send(res, 503, adminShell('Not set up', '<div class="card"><h1>Admin is not set up yet</h1><p>Set SESSION_SECRET and ADMIN_EMAILS to switch it on.</p></div>'));
+  if (!SECRET || !ADMINS.length) return send(res, 503, adminShell('Not set up', '<div class="card"><h1>Admin is not set up yet</h1><p>Set ADMIN_EMAILS to switch it on.</p></div>'));
   if (p === '/admin/login') {
     if (devOk && url.searchParams.get('dev') === '1') { startSession(req, res, ADMINS[0]); res.writeHead(302, { Location: '/admin' }); return res.end(); }
     if (!E.GOOGLE_CLIENT_ID) return send(res, 200, adminShell('Sign in', `<div class="card"><h1>Sign in</h1><p>Google sign-in is not connected yet.</p>${devOk ? '<p><a href="/admin/login?dev=1">Local test sign-in</a></p>' : ''}</div>`));
