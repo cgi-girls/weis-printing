@@ -1,7 +1,8 @@
 /* Weis Printing — detail pages, estimate tool and file checker.
    Everything on these pages is draft content. Edit the text below, then save. */
 
-function IMG(id){return 'img/s/'+id+'.jpg'}
+function IMG(id){return (''+id).indexOf('/')>0?'img/'+id+'.jpg':'img/s/'+id+'.jpg'}
+function isReal(id){return (''+id).indexOf('real/')===0}
 
 /* ---------------------------------------------------------------
    DETAIL PAGES
@@ -29,7 +30,7 @@ var DETAIL={
     ['Pshetl booklet','The bar mitzvah bochur\'s pshetl or dvar Torah as a small booklet for guests.'],
     ['Thank-you cards','Matching cards to send after the simcha.']],
   notes:['Start around eight to ten weeks before the simcha if you can. If you have less time, call us and we will tell you what is possible.','Hebrew dates, names and pesukim are checked carefully before anything goes to print.','Bring your own design or a design from your graphic artist, or ask us about setting it up for you.','Order the bentchers and table items together with the invitations so everything matches.'],
-  gal:[[5192349,'Tefillin: the detail many families build the design around'],[7333505,'Classic script with a wax seal'],[6479559,'A simple reply card'],[759493,'Place cards on the table']],
+  gal:[['real/jj-bentchers','Bentchers printed for a bar mitzvah'],['real/joshua-sign','Name sign and bottle labels at a bar mitzvah'],[5192349,'Tefillin: the detail many families build the design around'],[7333505,'Classic script with a wax seal'],[6479559,'A simple reply card']],
   rel:['bas-mitzvah','bentchers','event-stationery','wedding'],preset:'barmitzvah'},
 
 'bas-mitzvah':{cat:'occasion',label:'Jewish Occasions',title:'Bas Mitzvah',em:'printing',hero:20074173,
@@ -47,7 +48,7 @@ var DETAIL={
     ['Favour labels','Stickers and tags for favours and take-home gifts.'],
     ['Thank-you cards','Matching cards to send afterwards.']],
   notes:['Start around eight to ten weeks ahead if you can. Short on time? Call us.','Bring a colour or a theme and we will carry it across every piece.','Hebrew names and dates are checked before printing.','You can order one item or the whole set.'],
-  gal:[[35005577,'Soft florals with the date as the feature'],[20074173,'Envelopes finished with a seal'],[4439457,'A simple thank-you card'],[8251571,'Table numbers at the simcha']],
+  gal:[['real/aliza-sign','Name sign at a bas mitzvah'],['real/dahlia-labels','Personalised water bottle labels'],[35005577,'Soft florals with the date as the feature'],[20074173,'Envelopes finished with a seal'],[4439457,'A simple thank-you card']],
   rel:['bar-mitzvah','bentchers','stickers','event-stationery'],preset:'basmitzvah'},
 
 'wedding':{cat:'occasion',label:'Jewish Occasions',title:'Wedding',em:'printing',hero:11845493,
@@ -136,7 +137,7 @@ var DETAIL={
     ['Binding','Stapled booklets or a square spine for thicker booklets.'],
     ['Quantity','From a small family set to several hundred for a simcha.']],
   notes:['Order with your invitations so the cover matches.','Allow enough for every guest plus a few to keep.','Bentchers with Hebrew text are checked before printing.'],
-  gal:[[9241890,'On the Shabbos table'],[36682054,'Booklets'],[759493,'On the table at a simcha']],
+  gal:[['real/jj-bentchers','Bentchers printed for a bar mitzvah'],[9241890,'On the Shabbos table'],[36682054,'Booklets'],[759493,'On the table at a simcha']],
   rel:['wedding','bar-mitzvah','booklets'],preset:''},
 
 /* ===== BUSINESS ===== */
@@ -230,7 +231,7 @@ var DETAIL={
     ['Window graphics','Printed graphics for shop windows.'],
     ['Event signage','Welcome signs, seating charts and direction signs.']],
   notes:['Large prints need large files. Our File Prep page shows what size your image needs to be.','Tell us where the sign will be used, indoors or outdoors, so we choose the right material.'],
-  gal:[[40241484,'Wide-format printing'],[35515543,'Posters'],[35042249,'Signage at an event']],
+  gal:[['real/aliza-sign','Name sign at a bas mitzvah'],['real/joshua-sign','Name sign at a bar mitzvah'],[40241484,'Wide-format printing'],[35042249,'Signage at an event']],
   rel:['flyers','event-stationery','bar-mitzvah'],preset:''},
 
 'calendars':{cat:'service',label:'Business Printing',title:'Calendars',em:'& diaries',hero:32381238,
@@ -256,7 +257,7 @@ var DETAIL={
     ['Format','On sheets, or cut individually.'],
     ['Quantity','A few sheets or thousands.']],
   notes:['Tell us what the label will stick to, such as a jar, a bag or a box, so we choose the right material.','Keep text away from the edge so nothing is lost when the labels are cut.'],
-  gal:[[12324202,'Labels on a sheet'],[14956248,'Stickers in every shape'],[8166563,'Colour']],
+  gal:[['real/dahlia-labels','Personalised water bottle labels'],[12324202,'Labels on a sheet'],[14956248,'Stickers in every shape'],[8166563,'Colour']],
   rel:['yom-tov','bris-kiddush','flyers'],preset:''},
 
 'event-stationery':{cat:'service',label:'Event Printing',title:'Event stationery',em:'',hero:759493,
@@ -343,8 +344,8 @@ function renderDetail(slug){
   h+='</div></section>';
   h+='<section class="sec alt"><div class="sec-inner"><div class="sec-label rv">Ideas &amp; inspiration</div><h2 class="sec-h rv">A few <em>starting points.</em></h2>'
     +'<div class="gal">';
-  d.gal.forEach(function(g){h+='<figure class="gal-i rv"><img loading="lazy" src="'+IMG(g[0])+'" alt="'+esc(g[1])+'"><figcaption>'+esc(g[1])+'</figcaption></figure>'});
-  h+='</div><p class="dt-fine rv">Photos are for inspiration. Call us to see samples of our own work and paper stocks.</p></div></section>';
+  d.gal.forEach(function(g){h+='<figure class="gal-i rv">'+(isReal(g[0])?'<span class="gal-real">Our work</span>':'')+'<img loading="lazy" src="'+IMG(g[0])+'" alt="'+esc(g[1])+'"><figcaption>'+esc(g[1])+'</figcaption></figure>'});
+  h+='</div><p class="dt-fine rv">Photos marked "Our work" are Weis Printing jobs. The others are for inspiration. Call us to see more samples and paper stocks.</p></div></section>';
   h+='<section class="sec"><div class="sec-inner dt-two"><div><div class="sec-label rv">Good to know</div><ul class="dt-notes">';
   d.notes.forEach(function(n){h+='<li class="rv">'+esc(n)+'</li>'});
   h+='</ul></div><div class="dt-call rv"><h3>'+(d.cat==='occasion'?'Planning a simcha?':'Ready to start?')+'</h3>'

@@ -514,6 +514,20 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
 @media(max-width:1080px){.nlinks{display:none}.hbg{display:flex}}
 @media(max-width:1024px){.card-grid,.gal,.rel,.fmt-grid{grid-template-columns:repeat(2,1fr)}#size-chart{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:768px){.dt-items,.dt-two,.est-layout,.chk-wrap{grid-template-columns:1fr}.card-grid,.rel,.fmt-grid{grid-template-columns:1fr}.gal,#size-chart{grid-template-columns:repeat(2,1fr)}.est-sum{position:static}.dt-two{gap:2rem}}
+.work-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr .8fr;gap:1rem;margin-top:2.2rem}
+.work-grid .gal-i{aspect-ratio:auto;height:320px;cursor:pointer}
+.gal-real{position:absolute;top:.7rem;left:.7rem;z-index:2;background:#fff;color:var(--gd);font-size:.66rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:.25rem .6rem;border-radius:20px;box-shadow:0 2px 8px rgba(11,18,32,.2)}
+.about{display:grid;grid-template-columns:1.3fr 1fr;gap:4rem;align-items:center}
+.about .sec-p{max-width:none}
+.about-logo{background:#fff;border:1px solid var(--border);border-radius:16px;padding:3rem;display:flex;align-items:center;justify-content:center;box-shadow:0 20px 50px rgba(11,18,32,.07)}
+.about-logo img{width:min(100%,300px)}
+.g-badge{display:inline-flex;align-items:center;flex-wrap:wrap;gap:.4rem 1rem;margin-top:1.6rem;padding:.9rem 1.3rem;background:#fff;border:1px solid var(--border);border-radius:10px;font-size:.9rem;color:var(--mt);transition:transform .2s,box-shadow .2s}
+.g-badge:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(11,18,32,.08)}
+.g-badge b{color:var(--nv)}.g-stars{color:#F5B400;letter-spacing:.1em;font-size:1.05rem}.g-more{color:var(--gd);font-weight:600;font-size:.82rem}
+.g-quote{margin-top:1.2rem;font-family:'Manrope',sans-serif;font-weight:700;font-size:1.1rem;color:var(--nv)}
+.g-quote cite{display:block;font-family:'DM Sans',sans-serif;font-style:normal;font-weight:400;font-size:.78rem;color:var(--lt);margin-top:.3rem}
+@media(max-width:1024px){.work-grid{grid-template-columns:1fr 1fr}.work-grid .gal-i{height:240px}}
+@media(max-width:768px){.about{grid-template-columns:1fr;gap:2rem}.about-logo{padding:2rem}}
 </style>
 
 <!-- PRELOADER -->
@@ -582,6 +596,7 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
       <div class="ti">Hebrew &amp; <strong>English</strong> Printing</div>
       <div class="ti">Australia-wide <strong>Delivery</strong></div>
       <div class="ti">Rush Jobs <strong>Where Possible</strong></div>
+      <div class="ti"><strong>5.0</strong> on Google</div>
     </div>
   </div>
 
@@ -679,6 +694,39 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
       <div style="margin-top:2rem;text-align:center">
         <button class="btn btn-out-dark rv d3" onclick="goTo('services')">See all services →</button>
       </div>
+    </div>
+  </section>
+
+  <!-- OUR WORK -->
+  <section class="sec">
+    <div class="sec-inner">
+      <div class="sec-label rv">Our Work</div>
+      <h2 class="sec-h rv d1">Real jobs, from <em>real simchas.</em></h2>
+      <div class="work-grid">
+        <figure class="gal-i rv" onclick="goTo('bentchers')"><img loading="lazy" src="img/real/jj-bentchers.jpg" alt="Bar mitzvah bentchers printed by Weis Printing"><figcaption>Bentchers for a bar mitzvah</figcaption></figure>
+        <figure class="gal-i rv d1" onclick="goTo('bas-mitzvah')"><img loading="lazy" src="img/real/aliza-sign.jpg" alt="Name sign at a bas mitzvah"><figcaption>Name sign at a bas mitzvah</figcaption></figure>
+        <figure class="gal-i rv d2" onclick="goTo('stickers')"><img loading="lazy" src="img/real/dahlia-labels.jpg" alt="Personalised water bottle labels"><figcaption>Personalised bottle labels</figcaption></figure>
+        <figure class="gal-i rv d3" onclick="goTo('bar-mitzvah')"><img loading="lazy" src="img/real/joshua-sign.jpg" alt="Name sign and labels at a bar mitzvah"><figcaption>Name sign and labels at a bar mitzvah</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="sec alt">
+    <div class="sec-inner about">
+      <div>
+        <div class="sec-label rv">About Us</div>
+        <h2 class="sec-h rv d1">A family print business <em>since 1968.</em></h2>
+        <p class="sec-p rv d2">Weis Printing has been printing for Melbourne families, businesses, shuls and schools from Caulfield North since 1968. It is family-owned and run by Devorah and Berri Wajsbort. Devorah has more than 17 years in print and is closely involved in every job.</p>
+        <p class="sec-p rv d2">No job is too big or too small. Bring us a finished file or just an idea, and we will help you get it printed properly and on time.</p>
+        <a class="g-badge rv d3" href="https://www.google.com/maps/search/?api=1&query=Weis+Printing+296+Orrong+Rd+Caulfield+North" target="_blank" rel="noopener">
+          <span class="g-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+          <span><b>5.0 on Google</b> from 16 reviews</span>
+          <span class="g-more">Read the reviews &rarr;</span>
+        </a>
+        <blockquote class="g-quote rv d3">"Great quality, great service, great price."<cite>From a Google review</cite></blockquote>
+      </div>
+      <div class="about-logo rv d2"><img src="img/logo.png" alt="Weis Printing logo"></div>
     </div>
   </section>
 
