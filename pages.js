@@ -58,7 +58,7 @@ var DETAIL={
     ['Save-the-dates','A card or a design to send out early, especially for guests travelling.'],
     ['Invitations','Hebrew and English, with kabbolas ponim and chuppah times, and matching envelopes.'],
     ['Reply cards','Reply cards and envelopes.'],
-    ['Kesubah','Printed to your text and layout on quality paper.'],
+    ['Kesubah','Set from the text your Rabbi provides, and printed on quality paper.'],
     ['Bentchers','Personalised bentchers with the names of the chosson and kallah and the date.'],
     ['Place cards & seating chart','Seating cards for each guest and a chart at the entrance.'],
     ['Table numbers & menus','Matched to the invitation.'],
@@ -352,7 +352,7 @@ function renderDetail(slug){
     +'</div></div></div>';
   h+='<section class="sec"><div class="sec-inner"><div class="sec-label rv">'+esc(d.itemsTitle)+'</div>'
     +'<div class="dt-items">';
-  d.items.forEach(function(it,i){h+='<div class="dt-item rv"><div class="dt-n">'+(i<9?'0':'')+(i+1)+'</div><div><div class="dt-t">'+esc(it[0])+'</div><div class="dt-d">'+esc(it[1])+'</div></div></div>'});
+  d.items.forEach(function(it,i){h+='<div class="dt-item rv"><div class="dt-n">'+(i<9?'0':'')+(i+1)+'</div><div><div class="dt-t">'+esc(it[0])+'</div><div class="dt-d">'+esc(it[1])+(it[0]==='Kesubah'?' <a href="javascript:void(0)" onclick="goTo(\'kesubah\')" style="color:var(--gd);font-weight:600;text-decoration:underline">How we prepare a kesubah</a>':'')+'</div></div></div>'});
   h+='</div>';
   if(d.cat==='occasion')h+='<p class="dt-fine rv">This is a guide to what people commonly order, not a fixed package. Order one item or all of them.</p>';
   h+='</div></section>';
