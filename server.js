@@ -66,7 +66,7 @@ const DETAIL = (() => {            // read the page list out of pages.js
 const CORE = {
   '': ['Weis Printing | Melbourne Print House | Est. 1968', 'Weis Printing is a family-owned Melbourne print business in Caulfield North. Business printing, simcha invitations, bentchers, signs and community printing.'],
   services: ['Printing Services | Weis Printing', 'Business cards, letterheads, flyers, booklets, signage, calendars, stickers and school and community printing in Melbourne.'],
-  jewish: ['Simcha Printing | Weis Printing', 'Printing for bar and bas mitzvahs, weddings, l\'chaim, Sheva Brochos and Yom Tov, in Hebrew and English.'],
+  jewish: ['Simcha Printing | Weis Printing', 'Printing for bar and bas mitzvahs (bat mitzvahs), weddings, l\'chaim, Sheva Brochos and Yom Tov, in Hebrew and English.'],
   work: ['Our Work | Weis Printing', 'Photos of real Weis Printing jobs: name signs, bentchers, labels, welcome boards and seating charts.'],
   fileprep: ['File Prep | Weis Printing', 'How to set up your artwork for print: sizes, bleed, file types and a free artwork checker.'],
   process: ['How It Works | Weis Printing', 'How ordering from Weis Printing works, from first call to finished print.'],

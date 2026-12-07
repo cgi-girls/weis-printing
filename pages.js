@@ -34,7 +34,7 @@ var DETAIL={
   rel:['name-signs','bas-mitzvah','bentchers','event-stationery'],preset:'barmitzvah'},
 
 'bas-mitzvah':{cat:'occasion',label:'Jewish Occasions',title:'Bas Mitzvah',em:'printing',hero:20074173,
-  intro:'Invitations and everything on the table for a bas mitzvah, in whatever style suits her: classic, floral, modern or bright. We print in Hebrew and English and match every piece to the invitation.',
+  intro:'Invitations and everything on the table for a bas mitzvah (bat mitzvah), in whatever style suits her: classic, floral, modern or bright. We print in Hebrew and English and match every piece to the invitation.',
   itemsTitle:'What families usually order',
   items:[
     ['Invitations','The main invitation with matching envelopes, in any size or shape.'],
@@ -52,7 +52,7 @@ var DETAIL={
   rel:['name-signs','bar-mitzvah','bentchers','stickers'],preset:'basmitzvah'},
 
 'wedding':{cat:'occasion',label:'Jewish Occasions',title:'Wedding',em:'printing',hero:11845493,
-  intro:'Invitations with the Hebrew text set properly, the kesubah, bentchers, and everything for the tables. We will walk you through what is needed and when, so nothing is left to the last week.',
+  intro:'Invitations with the Hebrew text set properly, the kesubah (ketubah), bentchers, and everything for the tables. We will walk you through what is needed and when, so nothing is left to the last week.',
   itemsTitle:'What families usually order',
   items:[
     ['Save-the-dates','A card or a design to send out early, especially for guests travelling.'],
@@ -84,7 +84,7 @@ var DETAIL={
   rel:['wedding','sheva-brochos','event-stationery'],preset:'lchaim'},
 
 'sheva-brochos':{cat:'occasion',label:'Jewish Occasions',title:'Sheva Brochos',em:'printing',hero:29040997,
-  intro:'Invitations, brocha cards and bentchers for each night of Sheva Brochos. Hosting one night or organising the whole week, we can print a matching set.',
+  intro:'Invitations, brocha cards and bentchers for each night of Sheva Brochos (Sheva Brachot). Hosting one night or organising the whole week, we can print a matching set.',
   itemsTitle:'What hosts usually order',
   items:[
     ['Invitations','A printed card or a design to send by phone, for one night or the full week.'],
@@ -98,7 +98,7 @@ var DETAIL={
   rel:['wedding','bentchers','booklets'],preset:'shevabrochos'},
 
 'bris-kiddush':{cat:'occasion',label:'Jewish Occasions',title:'Bris, Kiddush & Upsherin',em:'printing',hero:9241890,
-  intro:'For a bris, a kiddush, a pidyon haben or an upsherin, there is rarely much notice. We print invitations, bentchers, signs and labels quickly.',
+  intro:'For a bris (brit milah), a kiddush, a pidyon haben or an upsherin, there is rarely much notice. We print invitations, bentchers, signs and labels quickly.',
   itemsTitle:'What families usually order',
   items:[
     ['Invitations','Printed cards or a design for sending by phone.'],
@@ -127,7 +127,7 @@ var DETAIL={
   rel:['calendars','stickers','booklets','newsletters'],preset:''},
 
 'bentchers':{cat:'occasion',label:'Jewish Occasions',title:'Bentchers',em:'& booklets',hero:9241890,
-  intro:'Personalised bentchers for a simcha, for Shabbos and Yom Tov, or for a shul or school. Choose the nusach, the cover and the size, and we print the names and date on the front.',
+  intro:'Personalised bentchers for a simcha, for Shabbos (Shabbat) and Yom Tov, or for a shul or school. Choose the nusach, the cover and the size, and we print the names and date on the front.',
   itemsTitle:'What you can choose',
   items:[
     ['Cover','Your names, the date and a design that matches the invitation.'],
