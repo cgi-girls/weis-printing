@@ -30,8 +30,8 @@ var DETAIL={
     ['Pshetl booklet','The bar mitzvah bochur\'s pshetl or dvar Torah as a small booklet for guests.'],
     ['Thank-you cards','Matching cards to send after the simcha.']],
   notes:['Start around eight to ten weeks before the simcha if you can. If you have less time, call us and we will tell you what is possible.','Hebrew dates, names and pesukim are checked carefully before anything goes to print.','Bring your own design or a design from your graphic artist, or ask us about setting it up for you.','Order the bentchers and table items together with the invitations so everything matches.'],
-  gal:[['real/jj-bentchers','Bentchers printed for a bar mitzvah'],['real/joshua-sign','Name sign and bottle labels at a bar mitzvah'],[5192349,'Tefillin: the detail many families build the design around'],[7333505,'Classic script with a wax seal'],[6479559,'A simple reply card']],
-  rel:['bas-mitzvah','bentchers','event-stationery','wedding'],preset:'barmitzvah'},
+  gal:[['real/sign-jake',"Name sign for a bar mitzvah"],['real/bentcher-aden',"Bentchers on the table"],['real/boards-gary',"Seating chart and welcome board"],['real/label-benji-square',"Water bottle label, 50 mm square"],['real/surfboard-theme',"Surfboard theme: boards and welcome sign"],['real/sign-shua',"Blue and gold name sign"],['real/board-asher',"Signing board and welcome board"],['real/bentcher-gavi',"Bentcher card for a bar mitzvah"]],
+  rel:['name-signs','bas-mitzvah','bentchers','event-stationery'],preset:'barmitzvah'},
 
 'bas-mitzvah':{cat:'occasion',label:'Jewish Occasions',title:'Bas Mitzvah',em:'printing',hero:20074173,
   intro:'Invitations and everything on the table for a bas mitzvah, in whatever style suits her: classic, floral, modern or bright. We print in Hebrew and English and match every piece to the invitation.',
@@ -48,8 +48,8 @@ var DETAIL={
     ['Favour labels','Stickers and tags for favours and take-home gifts.'],
     ['Thank-you cards','Matching cards to send afterwards.']],
   notes:['Start around eight to ten weeks ahead if you can. Short on time? Call us.','Bring a colour or a theme and we will carry it across every piece.','Hebrew names and dates are checked before printing.','You can order one item or the whole set.'],
-  gal:[['real/aliza-sign','Name sign at a bas mitzvah'],['real/dahlia-labels','Personalised water bottle labels'],[35005577,'Soft florals with the date as the feature'],[20074173,'Envelopes finished with a seal'],[4439457,'A simple thank-you card']],
-  rel:['bar-mitzvah','bentchers','stickers','event-stationery'],preset:'basmitzvah'},
+  gal:[['real/sign-aliza',"Name sign for a bas mitzvah"],['real/label-dahlia',"Water bottle labels"],['real/sign-dahlia',"Name sign in a glitter print"],['real/label-eliya',"Floral water bottle labels"],['real/label-wraps',"Oval labels on wraps"],['real/label-giftbox',"Labels for gift boxes"],['real/sign-jayde',"Name sign with a printed gradient"],['real/menu-arch',"Arch-shaped menus"]],
+  rel:['name-signs','bar-mitzvah','bentchers','stickers'],preset:'basmitzvah'},
 
 'wedding':{cat:'occasion',label:'Jewish Occasions',title:'Wedding',em:'printing',hero:11845493,
   intro:'Invitations with the Hebrew text set properly, the kesubah, bentchers, and everything for the tables. We will walk you through what is needed and when, so nothing is left to the last week.',
@@ -67,7 +67,7 @@ var DETAIL={
     ['Aufruf and Shabbos kallah invitations','Smaller invitations for the Shabbos before.'],
     ['Thank-you cards','Matching cards to send after the wedding.']],
   notes:['Three months ahead is comfortable for a full wedding set. If the wedding is sooner, call us and we will plan around your date.','The Hebrew text, names and date are checked line by line before printing.','Tell us how many invitations and how many guests, and we will work out quantities for everything else.','Ask to see paper samples so you can feel the stock before you choose.'],
-  gal:[[7162700,'Save-the-date and thank-you cards as one set'],[6479559,'Reply card with a ribbon'],[29040997,'Tables set and ready'],[7333505,'Hand-lettered style']],
+  gal:[['real/welcome-arch',"Arch welcome board for a wedding"],['real/seating-arch',"Arch seating board"],['real/bentcher-foil',"Wedding bentcher with gold foil"],['real/welcome-floral',"Floral wedding welcome board"],['real/seating-floral',"Matching floral seating chart"],['real/bentcher-wedding',"Wedding bentchers"],['real/welcome-wedding',"Wedding welcome board"],['real/menu-arch-tables',"Menus along the tables"]],
   rel:['sheva-brochos','lchaim','bentchers','event-stationery'],preset:'wedding'},
 
 'lchaim':{cat:'occasion',label:'Jewish Occasions',title:'L\'chaim & Vort',em:'printing',hero:36873712,
@@ -80,7 +80,7 @@ var DETAIL={
     ['Bentchers','If there is a seudah, simple bentchers with the names and date.'],
     ['Thank-you cards','Cards for the chosson and kallah to send afterwards.']],
   notes:['Need it this week? Call us and we will tell you what can be done in time.','If you are planning the wedding printing too, we can keep the same style running through both.'],
-  gal:[[36873712,'Candles and flowers set the tone'],[190295,'Envelopes ready to go out'],[4439457,'Thank-you cards']],
+  gal:[['real/menu-drinks',"Framed drinks menu"],['real/menu-drinks-2',"Drinks menu at the bar"],['real/welcome-wedding',"Wedding welcome board"],['real/table-numbers',"Table numbers"]],
   rel:['wedding','sheva-brochos','event-stationery'],preset:'lchaim'},
 
 'sheva-brochos':{cat:'occasion',label:'Jewish Occasions',title:'Sheva Brochos',em:'printing',hero:29040997,
@@ -94,7 +94,7 @@ var DETAIL={
     ['Menus','A menu for each table or setting.'],
     ['Booklets','A small booklet of divrei Torah or zemiros for the evening.']],
   notes:['These are usually small quantities, so they can often be done quickly.','Send us the host names, date, time and address and we will set the invitation for you.'],
-  gal:[[759493,'Place cards'],[29040997,'A table set for the evening'],[36682054,'Small booklets']],
+  gal:[['real/table-numbers',"Table numbers"],['real/menu-arch-tables',"Menus along the tables"],['real/bentcher-wedding',"Wedding bentchers"],['real/label-napkin',"Name sticker on a place setting"]],
   rel:['wedding','bentchers','booklets'],preset:'shevabrochos'},
 
 'bris-kiddush':{cat:'occasion',label:'Jewish Occasions',title:'Bris, Kiddush & Upsherin',em:'printing',hero:9241890,
@@ -108,7 +108,7 @@ var DETAIL={
     ['Table cards','Cards for the tables and the buffet.'],
     ['Thank-you cards','Cards to send afterwards.']],
   notes:['Short notice is normal for these. Call us and we will tell you what we can have ready.','Keep a design on file with us and we can reprint it for the next simcha.'],
-  gal:[[9241890,'A Shabbos table'],[12324202,'Printed labels'],[4439457,'Thank-you cards']],
+  gal:[['real/board-yehuda',"Mazel tov board for a balloon stand"],['real/label-napkin',"Name sticker on a place setting"],['real/label-drinks',"Labels for drinks"],['real/bentcher-gavi',"Bentcher card for a bar mitzvah"]],
   rel:['stickers','bentchers','event-stationery'],preset:'kiddush'},
 
 'yom-tov':{cat:'occasion',label:'Jewish Occasions',title:'Yom Tov',em:'printing',hero:9508010,
@@ -137,8 +137,22 @@ var DETAIL={
     ['Binding','Stapled booklets or a square spine for thicker booklets.'],
     ['Quantity','From a small family set to several hundred for a simcha.']],
   notes:['Order with your invitations so the cover matches.','Allow enough for every guest plus a few to keep.','Bentchers with Hebrew text are checked before printing.'],
-  gal:[['real/jj-bentchers','Bentchers printed for a bar mitzvah'],[9241890,'On the Shabbos table'],[36682054,'Booklets'],[759493,'On the table at a simcha']],
+  gal:[['real/bentcher-aden',"Bentchers on the table"],['real/bentcher-gavi',"Bentcher card for a bar mitzvah"],['real/bentcher-foil',"Wedding bentcher with gold foil"],['real/bentcher-wedding',"Wedding bentchers"],['real/bentcher-nadav',"Bentchers set out on the tables"]],
   rel:['wedding','bar-mitzvah','booklets'],preset:''},
+
+'name-signs':{cat:'occasion',label:'Jewish Occasions',title:'Name signs',em:'& cut-outs',hero:'real/sign-jonah-gabriel',
+  intro:'A name cut out and printed in any style, colour or pattern, as the centrepiece of the room. We make them for bar and bas mitzvahs, birthdays and any simcha, and match them to the rest of your printing.',
+  itemsTitle:'Your options',
+  items:[
+    ['Any name, any lettering','Script, block letters or a style matched to your invitation.'],
+    ['Printed finish','A solid colour, a gradient, glitter-look, marble or a pattern from your theme.'],
+    ['Freestanding or hanging','Standing on a table or buffet, or hung as a round sign.'],
+    ['Round boards','A printed board for a balloon stand or backdrop.'],
+    ['Themed shapes','Shapes to suit the theme, such as a surfboard or a basketball.'],
+    ['Matching pieces','Bottle labels, signs and table cards in the same design.']],
+  notes:['Tell us the name, the colours and where it will stand, and we will suggest a size.','Send a photo of your invitation or balloon colours so the sign matches.','Order the labels and boards at the same time so everything is in one style.'],
+  gal:[['real/sign-jake',"Name sign for a bar mitzvah"],['real/sign-aliza',"Name sign for a bas mitzvah"],['real/sign-jonah-gabriel',"Two names for a twin bar mitzvah"],['real/sign-dahlia',"Name sign in a glitter print"],['real/sign-shua',"Blue and gold name sign"],['real/sign-kivi',"Name cut-out with balloons"],['real/sign-gaby',"Glitter-print name sign"],['real/sign-jayde',"Name sign with a printed gradient"],['real/sign-mikee',"Name cut-out on the buffet table"],['real/sign-gavriel',"Gold name sign on the buffet"],['real/sign-oren',"Name sign above the sweets table"],['real/sign-nate',"Round basketball board"],['real/sign-asher',"Hanging round name sign"],['real/sign-joshua',"Name sign with matching labels"],['real/board-yehuda',"Mazel tov board for a balloon stand"]],
+  rel:['bar-mitzvah','bas-mitzvah','stickers','large-format'],preset:''},
 
 /* ===== BUSINESS ===== */
 'business-cards':{cat:'service',label:'Business Printing',title:'Business cards',em:'',hero:5706020,
@@ -231,7 +245,7 @@ var DETAIL={
     ['Window graphics','Printed graphics for shop windows.'],
     ['Event signage','Welcome signs, seating charts and direction signs.']],
   notes:['Large prints need large files. Our File Prep page shows what size your image needs to be.','Tell us where the sign will be used, indoors or outdoors, so we choose the right material.'],
-  gal:[['real/aliza-sign','Name sign at a bas mitzvah'],['real/joshua-sign','Name sign at a bar mitzvah'],[40241484,'Wide-format printing'],[35042249,'Signage at an event']],
+  gal:[['real/wall-asher',"Printed feature wall"],['real/boards-gary',"Seating chart and welcome board"],['real/surfboard-large',"Full-size printed surfboard"],['real/seating-arch-white',"Seating board"],['real/welcome-floral',"Floral wedding welcome board"],['real/board-yehuda',"Mazel tov board for a balloon stand"],['real/seating-burgundy',"Seating board"],['real/surfboard-theme',"Surfboard theme: boards and welcome sign"]],
   rel:['flyers','event-stationery','bar-mitzvah'],preset:''},
 
 'calendars':{cat:'service',label:'Business Printing',title:'Calendars',em:'& diaries',hero:32381238,
@@ -257,7 +271,7 @@ var DETAIL={
     ['Format','On sheets, or cut individually.'],
     ['Quantity','A few sheets or thousands.']],
   notes:['Tell us what the label will stick to, such as a jar, a bag or a box, so we choose the right material.','Keep text away from the edge so nothing is lost when the labels are cut.'],
-  gal:[['real/dahlia-labels','Personalised water bottle labels'],[12324202,'Labels on a sheet'],[14956248,'Stickers in every shape'],[8166563,'Colour']],
+  gal:[['real/label-dahlia',"Water bottle labels"],['real/label-benji',"Water bottle label, 65 x 40 mm"],['real/label-eliya',"Floral water bottle labels"],['real/label-twins',"Water bottle label for a twin bar mitzvah"],['real/label-wraps',"Oval labels on wraps"],['real/label-giftbox',"Labels for gift boxes"],['real/label-drinks',"Labels for drinks"],['real/label-napkin',"Name sticker on a place setting"]],
   rel:['yom-tov','bris-kiddush','flyers'],preset:''},
 
 'event-stationery':{cat:'service',label:'Event Printing',title:'Event stationery',em:'',hero:759493,
@@ -272,7 +286,7 @@ var DETAIL={
     ['Signs','Welcome signs and direction signs.'],
     ['Thank-you cards','Matching cards for afterwards.']],
   notes:['Send your guest list as a spreadsheet and we will set the names for you.','Guest lists change. Tell us your final date for changes and we will plan printing around it.'],
-  gal:[[759493,'Place cards'],[8251571,'Table numbers'],[7648472,'Name cards laid out'],[29040997,'The room ready']],
+  gal:[['real/table-numbers',"Table numbers"],['real/menu-arch',"Arch-shaped menus"],['real/place-surfboard',"Surfboard place cards"],['real/menu-drinks',"Framed drinks menu"],['real/seating-burgundy',"Seating board"],['real/welcome-arch',"Arch welcome board for a wedding"],['real/board-asher',"Signing board and welcome board"],['real/menu-arch-tables',"Menus along the tables"]],
   rel:['wedding','bar-mitzvah','bas-mitzvah','large-format'],preset:''},
 
 /* ===== COMMUNITY & SCHOOLS ===== */
@@ -318,7 +332,7 @@ var DETAIL={
 };
 
 var GROUPS={
-  occasions:['bar-mitzvah','bas-mitzvah','wedding','lchaim','sheva-brochos','bris-kiddush','yom-tov','bentchers'],
+  occasions:['bar-mitzvah','bas-mitzvah','wedding','lchaim','sheva-brochos','bris-kiddush','yom-tov','bentchers','name-signs'],
   business:['business-cards','letterheads','folders','ncr','flyers','booklets','large-format','calendars','stickers','event-stationery'],
   community:['newsletters','school','certificates']
 };
@@ -328,7 +342,7 @@ function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
 function renderDetail(slug){
   var d=DETAIL[slug],h='';
   var back=d.cat==='occasion'?'jewish':'services';
-  h+='<div class="dt-hero" style="background-image:url('+IMG(d.hero)+')"><div class="ink sm"><i></i><i></i><i></i></div><div class="dt-hero-inner">'
+  h+='<div class="dt-hero" style="background-image:url(\''+IMG(d.hero)+'\')"><div class="ink sm"><i></i><i></i><i></i></div><div class="dt-hero-inner">'
     +'<button class="dt-crumb" onclick="goTo(\''+back+'\')">&larr; '+esc(d.label)+'</button>'
     +'<h1 class="sec-h lt">'+esc(d.title)+(d.em?' <em>'+esc(d.em)+'</em>':'')+'</h1>'
     +'<p class="sec-p lt">'+esc(d.intro)+'</p>'
@@ -344,7 +358,7 @@ function renderDetail(slug){
   h+='</div></section>';
   h+='<section class="sec alt"><div class="sec-inner"><div class="sec-label rv">Ideas &amp; inspiration</div><h2 class="sec-h rv">A few <em>starting points.</em></h2>'
     +'<div class="gal">';
-  d.gal.forEach(function(g){h+='<figure class="gal-i rv">'+(isReal(g[0])?'<span class="gal-real">Our work</span>':'')+'<img loading="lazy" src="'+IMG(g[0])+'" alt="'+esc(g[1])+'"><figcaption>'+esc(g[1])+'</figcaption></figure>'});
+  d.gal.forEach(function(g){h+='<figure class="gal-i rv" onclick="lbOpen(this)">'+(isReal(g[0])?'<span class="gal-real">Our work</span>':'')+'<img loading="lazy" src="'+IMG(g[0])+'" alt="'+esc(g[1])+'"><figcaption>'+esc(g[1])+'</figcaption></figure>'});
   h+='</div><p class="dt-fine rv">Photos marked "Our work" are Weis Printing jobs. The others are for inspiration. Call us to see more samples and paper stocks.</p></div></section>';
   h+='<section class="sec"><div class="sec-inner dt-two"><div><div class="sec-label rv">Good to know</div><ul class="dt-notes">';
   d.notes.forEach(function(n){h+='<li class="rv">'+esc(n)+'</li>'});
@@ -493,6 +507,24 @@ function fpInit(){
   }
 }
 
+
+/* ---------------------------------------------------------------
+   OUR WORK — real Weis Printing jobs  [file, caption, category]
+---------------------------------------------------------------- */
+var WORK=[["sign-jake", "Name sign for a bar mitzvah", "signs"], ["sign-gaby", "Glitter-print name sign", "signs"], ["sign-oren", "Name sign above the sweets table", "signs"], ["sign-aliza", "Name sign for a bas mitzvah", "signs"], ["sign-jayde", "Name sign with a printed gradient", "signs"], ["sign-dahlia", "Name sign in a glitter print", "signs"], ["sign-joshua", "Name sign with matching labels", "signs"], ["sign-gavriel", "Gold name sign on the buffet", "signs"], ["sign-jonah-gabriel", "Two names for a twin bar mitzvah", "signs"], ["sign-kivi", "Name cut-out with balloons", "signs"], ["sign-mikee", "Name cut-out on the buffet table", "signs"], ["sign-shua", "Blue and gold name sign", "signs"], ["sign-nate", "Round basketball board", "signs"], ["sign-asher", "Hanging round name sign", "signs"], ["board-yehuda", "Mazel tov board for a balloon stand", "signs"], ["bentcher-gavi", "Bentcher card for a bar mitzvah", "bentchers"], ["bentcher-aden", "Bentchers on the table", "bentchers"], ["bentcher-wedding", "Wedding bentchers", "bentchers"], ["bentcher-foil", "Wedding bentcher with gold foil", "bentchers"], ["bentcher-nadav", "Bentchers set out on the tables", "bentchers"], ["label-dahlia", "Water bottle labels", "labels"], ["label-benji", "Water bottle label, 65 x 40 mm", "labels"], ["label-benji-square", "Water bottle label, 50 mm square", "labels"], ["label-eliya", "Floral water bottle labels", "labels"], ["label-twins", "Water bottle label for a twin bar mitzvah", "labels"], ["label-wraps", "Oval labels on wraps", "labels"], ["label-giftbox", "Labels for gift boxes", "labels"], ["label-drinks", "Labels for drinks", "labels"], ["label-napkin", "Name sticker on a place setting", "labels"], ["table-numbers", "Table numbers", "tables"], ["menu-arch", "Arch-shaped menus", "tables"], ["menu-arch-tables", "Menus along the tables", "tables"], ["place-surfboard", "Surfboard place cards", "tables"], ["menu-drinks", "Framed drinks menu", "tables"], ["menu-drinks-2", "Drinks menu at the bar", "tables"], ["seating-burgundy", "Seating board", "boards"], ["seating-arch", "Arch seating board", "boards"], ["welcome-arch", "Arch welcome board for a wedding", "boards"], ["boards-gary", "Seating chart and welcome board", "boards"], ["board-asher", "Signing board and welcome board", "boards"], ["welcome-wedding", "Wedding welcome board", "boards"], ["seating-arch-white", "Seating board", "boards"], ["welcome-floral", "Floral wedding welcome board", "boards"], ["seating-floral", "Matching floral seating chart", "boards"], ["wall-asher", "Printed feature wall", "boards"], ["surfboard-theme", "Surfboard theme: boards and welcome sign", "boards"], ["surfboard-large", "Full-size printed surfboard", "boards"]];
+var WORKCATS=[["all", "All"], ["signs", "Name signs"], ["boards", "Boards & signs"], ["bentchers", "Bentchers"], ["labels", "Labels"], ["tables", "On the table"]];
+function workRender(cat){
+  var el=document.getElementById('work-all');if(!el)return;
+  document.getElementById('work-chips').innerHTML=WORKCATS.map(function(c){return '<button class="est-chip'+(c[0]===cat?' on':'')+'" onclick="workRender(\''+c[0]+'\')">'+c[1]+'</button>'}).join('');
+  el.innerHTML=WORK.filter(function(w){return cat==='all'||w[2]===cat}).map(function(w){return '<figure class="gal-i" onclick="lbOpen(this)"><img loading="lazy" src="img/real/'+w[0]+'.jpg" alt="'+esc(w[1])+'"><figcaption>'+esc(w[1])+'</figcaption></figure>'}).join('');
+}
+function lbOpen(fig){
+  var im=fig.querySelector('img'),lb=document.getElementById('lb');
+  lb.querySelector('img').src=im.src;lb.querySelector('p').textContent=im.alt;lb.classList.add('on');
+}
+function lbClose(){document.getElementById('lb').classList.remove('on')}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')lbClose()});
+
 /* ---------------------------------------------------------------
    Fill in menus and listing pages once the page has loaded
 ---------------------------------------------------------------- */
@@ -503,7 +535,7 @@ function pagesInit(){
   if(q('com-grid'))q('com-grid').innerHTML=cardGrid(GROUPS.community);
   if(q('drop-svc'))q('drop-svc').innerHTML='<a href="javascript:void(0)" onclick="goTo(\'services\')"><b>All services</b></a>'+menuLinks(GROUPS.business.concat(GROUPS.community));
   if(q('drop-occ'))q('drop-occ').innerHTML='<a href="javascript:void(0)" onclick="goTo(\'jewish\')"><b>All occasions</b></a>'+menuLinks(GROUPS.occasions);
-  estRender();fpInit();
+  estRender();fpInit();workRender('all');
   document.querySelectorAll('.chk input').forEach(function(c){c.addEventListener('change',function(){
     var all=document.querySelectorAll('.chk input'),n=document.querySelectorAll('.chk input:checked').length;
     q('chk-msg').textContent=n===all.length?'All ticked. Your file is ready to send.':n+' of '+all.length+' ticked.';
