@@ -320,7 +320,11 @@ footer{background:var(--nv);padding:3.5rem max(1.5rem,env(safe-area-inset-left,0
   .trust-inner{flex-direction:column;align-items:center}
 }
 h1.hero-h em,.sec-h em,.sec-h.lt em{font-style:normal}
-.nlogo,.ft-logo{font-weight:800;letter-spacing:-.01em;font-size:1.25rem}
+.nlogo,.ft-logo{font-weight:800;letter-spacing:-.01em;font-size:1.25rem;display:flex;align-items:center;gap:.55rem}
+.nlogo img,.ft-logo img{width:34px;height:34px;object-fit:contain;flex:none}
+.nlogo b,.ft-logo b{font-weight:800;color:#29B6E8}
+#nav.solid .nlogo b{color:#00A3DD}
+#nav.solid .nlogo{color:#111}
 .sc-label-title{font-size:1.2rem;line-height:1.25}
 .pstep-title{font-size:1.25rem}.pstep-num,.why-num{font-size:2.2rem}
 .pl-word{font-weight:700}
@@ -568,7 +572,7 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
 <!-- NAV -->
 <nav id="nav">
   <div class="nav-inner">
-    <a href="javascript:void(0)" class="nlogo" onclick="goTo('home')">Weis Printing</a>
+    <a href="javascript:void(0)" class="nlogo" onclick="goTo('home')"><img src="img/favicon-192.png" alt="" width="34" height="34"><span><b>Weis</b> Printing</span></a>
     <ul class="nlinks">
       <li>
         <button class="nb" onclick="goTo('services')">Services</button>
@@ -1182,7 +1186,7 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
   <div class="footer-inner">
     <div class="footer-top">
       <div>
-        <div class="ft-logo">Weis Printing</div>
+        <div class="ft-logo"><img src="img/favicon-192.png" alt="" width="34" height="34"><span><b>Weis</b> Printing</span></div>
         <p class="ft-tagline">Melbourne's family-owned print house since 1968. Business printing, simcha printing and community printing.</p>
       </div>
       <div>
