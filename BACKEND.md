@@ -90,3 +90,7 @@ Settings has a switch "Show the Need a hand? help box". It needs no key. Custome
 ## Check artwork (AI first pass)
 
 "Check artwork" in the menu: drop a PDF, JPG or PNG and the checker lists spelling mistakes, dates and names that do not agree, things that look missing and printing problems, plus questions to ask the customer. The same "Check for mistakes" button sits beside files a customer sent with an enquiry and beside artwork versions on a job (where the job details are compared too). It only makes a list; it never changes a file, emails anyone or approves anything. Needs `ANTHROPIC_API_KEY`. Code: `artcheck.js`.
+
+### Checking attachments straight from Gmail
+
+On the Check artwork page, "Connect Gmail" links one inbox, read-only (the only permission asked for is `gmail.readonly`; the dashboard cannot send, delete or change email). Recent emails with attachments are then listed with a Check button beside each PDF or picture. The approval is stored encrypted in the database and can be removed with "Disconnect Gmail". Before it works on the live site, in the Google Cloud project `weis-printing`: switch on the Gmail API, add `https://weisprinting.com.au/admin/gmail/callback` as an authorised redirect address on the web client, and add the Gmail read-only scope to the consent screen. While the Google app is in testing mode the approval lapses every 7 days. Code: `gmail.js`.

@@ -3,14 +3,16 @@
 //  - /admin/check            drop a file to check, and the recent checks
 //  - /admin/check/<id>       one result
 //  - POST /admin/check/run   kind=adhoc (file in the body), kind=upload&id= (a file a customer sent), kind=artwork&id= (a job's artwork version)
+//                            kind=gmail&key=<message>~<part> (an attachment in the connected Gmail inbox, see gmail.js)
 // Needs ANTHROPIC_API_KEY (same key as the assistant). Reads PDF, JPG, PNG and WebP.
 'use strict';
 const fs = require('node:fs'), path = require('node:path');
 
 module.exports = function (d) {
-  const { db, esc, clean, json, readBody, limited, safeEq, csrfOf, adminShell, send, melb, now, UP_DIR, assist } = d;
+  const { db, esc, clean, json, readBody, limited, safeEq, csrfOf, adminShell, send, melb, now, UP_DIR, assist, gmail } = d;
   db.exec(`CREATE TABLE IF NOT EXISTS art_checks(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, who TEXT, kind TEXT NOT NULL, ref_id INTEGER, name TEXT DEFAULT '', context TEXT DEFAULT '', result TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS art_checks_ref ON art_checks(kind, ref_id);`);
+  if (!db.prepare('PRAGMA table_info(art_checks)').all().some(x => x.name === 'ref_key')) db.exec("ALTER TABLE art_checks ADD COLUMN ref_key TEXT DEFAULT ''");   // for things without a number, such as an email attachment
   const TYPES = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
   const MAX = 20 * 1024 * 1024;
   const extOf = name => (/\.([a-z0-9]{1,5})$/i.exec(name || '') || [, ''])[1].toLowerCase();
@@ -56,7 +58,7 @@ How to report:
     },
   };
 
-  async function run({ buf, ext, name, context, who, kind, ref }) {
+  async function run({ buf, ext, name, context, who, kind, ref, key }) {
     const A = assist();
     const media = TYPES[ext];
     const block = ext === 'pdf'
@@ -75,7 +77,7 @@ How to report:
         questions: (Array.isArray(i.questions_for_customer) ? i.questions_for_customer : []).slice(0, 12).map(q => clean(q, 500)).filter(Boolean) };
     } else result = { summary: clean(A.textOf(msg), 3000) || 'The checker did not return a result. Try again.', findings: [], questions: [], not_checked: '' };
     if (msg.stop_reason === 'max_tokens') result.not_checked = ('The check was cut short, so the list may be incomplete. ' + (result.not_checked || '')).trim();
-    const r = db.prepare('INSERT INTO art_checks(at,who,kind,ref_id,name,context,result) VALUES(?,?,?,?,?,?,?)').run(now(), who, kind, ref || null, clean(name, 200), clean(context, 2000), JSON.stringify(result));
+    const r = db.prepare('INSERT INTO art_checks(at,who,kind,ref_id,ref_key,name,context,result) VALUES(?,?,?,?,?,?,?,?)').run(now(), who, kind, ref || null, key || '', clean(name, 200), clean(context, 2000), JSON.stringify(result));
     return Number(r.lastInsertRowid);
   }
 
@@ -103,7 +105,8 @@ How to report:
   }
 
   // ---------- pieces other pages use ----------
-  const latest = (kind, ref) => db.prepare('SELECT id, at, result FROM art_checks WHERE kind=? AND ref_id=? ORDER BY id DESC LIMIT 1').get(kind, ref);
+  const isKey = ref => typeof ref === 'string';
+  const latest = (kind, ref) => db.prepare(`SELECT id, at, result FROM art_checks WHERE kind=? AND ${isKey(ref) ? 'ref_key' : 'ref_id'}=? ORDER BY id DESC LIMIT 1`).get(kind, ref);
   const count = r => { try { return JSON.parse(r).findings.length; } catch { return 0; } };
   // A "Check for mistakes" button plus a link to the last result, for an uploaded file or an artwork version.
   function button(kind, ref) {
@@ -112,7 +115,7 @@ How to report:
   }
   // The script that makes those buttons work. Add once to any page that shows them.
   const script = s => `<script>(function(){document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button[data-check]');if(!b||b.disabled)return;e.preventDefault();var p=b.getAttribute('data-check').split(':'),m=b.parentNode.querySelector('.ckm'),t=b.textContent;b.disabled=true;b.textContent='Checking...';m.style.color='#64748b';m.textContent='Reading the file. This takes about half a minute.';
-fetch('/admin/check/run?kind='+p[0]+'&id='+p[1],{method:'POST',headers:{'X-CSRF':${JSON.stringify(csrfOf(s))}}}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'That did not work.');location.href='/admin/check/'+j.id})}).catch(function(err){b.disabled=false;b.textContent=t;m.style.color='#991B1B';m.textContent=(err&&err.message&&err.message!=='Failed to fetch')?err.message:'Could not reach the server. Try again.'})})})()</script>`;
+fetch('/admin/check/run?kind='+p[0]+(p[0]==='gmail'?'&key='+encodeURIComponent(p[1]):'&id='+p[1]),{method:'POST',headers:{'X-CSRF':${JSON.stringify(csrfOf(s))}}}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'That did not work.');location.href='/admin/check/'+j.id})}).catch(function(err){b.disabled=false;b.textContent=t;m.style.color='#991B1B';m.textContent=(err&&err.message&&err.message!=='Failed to fetch')?err.message:'Could not reach the server. Try again.'})})})()</script>`;
 
   // ---------- pages ----------
   function resultPage(res, s, row) {
@@ -130,8 +133,23 @@ ${r.not_checked ? `<div class="card"><h2 style="margin-top:0">Not checked</h2><p
 ${row.context ? `<details class="card"><summary>Job details the checker was given</summary><pre style="font-size:.85rem">${esc(row.context)}</pre></details>` : ''}`;
     send(res, 200, adminShell('Artwork check', body, s));
   }
-  function homePage(res, s) {
-    const off = !assist().ready();
+  const KEYRE = /^[A-Za-z0-9_-]{6,40}~[0-9.]{1,12}$/;
+  const size = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  async function inboxCard(s, fresh) {
+    const g = gmail.status(), csrf = `<input type="hidden" name="csrf" value="${csrfOf(s)}">`;
+    const head = '<div class="card" id="inbox"><h2 style="margin-top:0">From the inbox</h2>';
+    if (!g.configured) return '';
+    if (!g.connected) return `${head}${g.note ? `<p style="color:#92400E">${esc(g.note)}</p>` : ''}<p>Connect the Gmail inbox where customers send artwork, and recent emails with attachments will be listed here with a Check button beside each file.</p>
+<ul style="margin:0 0 .8rem 1.1rem;font-size:.9rem;color:#475569"><li>Read-only. The dashboard cannot send, delete or change any email.</li><li>It lists emails that have attachments, and opens a file only when someone presses Check.</li><li>Sign in on the Google screen with the inbox you want to connect, for example weisprinting@gmail.com.</li><li>You can disconnect it here at any time.</li></ul><a class="btn" href="/admin/gmail/connect" style="display:inline-block;background:var(--tl);color:#fff;border-radius:8px;padding:.55rem 1.1rem;font-weight:600;text-decoration:none">Connect Gmail</a></div>`;
+    let rows, err = '';
+    try { rows = await gmail.list(fresh); } catch (e) { if (!e.gone) console.error('[gmail list]', e.message); err = e.gone ? 'Gmail is no longer connected. Reload this page to connect it again.' : 'Could not reach Gmail just now. Try again in a moment.'; rows = []; }
+    return `${head}<p style="font-size:.85rem;color:#64748b;margin-top:0">Connected to <b>${esc(g.email)}</b>, read-only. Emails with attachments from the last 30 days. <a href="/admin/check?fresh=1#inbox">Refresh</a></p>
+${err ? `<p style="color:#991B1B">${esc(err)}</p>` : rows.length ? rows.map((r, i) => `<div style="padding:.7rem 0;${i ? 'border-top:1px solid var(--line)' : ''}"><div><b>${esc(r.subject)}</b></div><div style="font-size:.82rem;color:#64748b">${esc(r.from)} · ${melb(new Date(r.at).toISOString())} · <a href="https://mail.google.com/mail/?authuser=${encodeURIComponent(g.email)}#all/${esc(r.thread)}" target="_blank" rel="noopener">Open in Gmail</a></div>
+${r.files.map(f => `<div style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:.45rem"><span style="font-size:.9rem;overflow-wrap:anywhere">${esc(f.name)} <small style="color:#64748b">${size(f.size)}</small></span>${canCheck(f.ext) ? (f.size > MAX ? '<small style="color:#64748b">too large to check here</small>' : button('gmail', r.id + '~' + f.part)) : '<small style="color:#64748b">not a PDF or picture, so it cannot be checked here</small>'}</div>`).join('')}</div>`).join('') : '<p style="margin:0;color:#64748b">No emails with attachments in the last 30 days.</p>'}
+<form method="post" action="/admin/gmail/disconnect" style="margin-top:1rem">${csrf}<button class="ghost" style="font-size:.8rem">Disconnect Gmail</button> <small style="color:#64748b">Connected by ${esc(g.by)}</small></form></div>${script(s)}`;
+  }
+  async function homePage(res, s, fresh) {
+    const off = !assist().ready(), inbox = await inboxCard(s, fresh);
     const rows = db.prepare('SELECT id, at, who, kind, name, result FROM art_checks ORDER BY id DESC LIMIT 30').all();
     const body = `<h1>Check artwork</h1>
 ${off ? '<div class="card"><b>Not connected yet.</b><p style="margin:.4rem 0 0">The checker needs the same Anthropic API key as the assistant. Add it in Railway as a variable called ANTHROPIC_API_KEY, then come back to this page.</p></div>' : ''}
@@ -139,6 +157,7 @@ ${off ? '<div class="card"><b>Not connected yet.</b><p style="margin:.4rem 0 0">
 <div id="ck-drop" style="border:2px dashed #94A3B8;border-radius:12px;padding:1.6rem;text-align:center;background:#F8FAFC"><input type="file" id="ck-file" accept=".pdf,.jpg,.jpeg,.png,.webp"${off ? ' disabled' : ''}><div style="font-size:.85rem;color:#64748b;margin-top:.5rem">or drag a file onto this box. From Gmail, you can drag the attachment straight from the email.</div></div>
 <p><label>What should it say? (optional: names, date, time, place, anything it must match)<textarea id="ck-notes" rows="3" maxlength="1500" placeholder="e.g. Bar mitzvah of Sample Name, Sunday 14 March 2027, 6:30pm at the hall"></textarea></label></p>
 <button id="ck-go"${off ? ' disabled' : ''}>Check this file</button> <span id="ck-msg" style="font-size:.9rem;color:#64748b"></span></div>
+${inbox}
 <div class="card"><h2 style="margin-top:0">Recent checks</h2>${rows.length ? `<table><tr><th>When</th><th>File</th><th>Result</th><th>For</th></tr>${rows.map(r => { const n = count(r.result); return `<tr><td>${melb(r.at)}</td><td><a href="/admin/check/${r.id}">${esc(r.name || 'Artwork')}</a></td><td><span class="tag ${n ? 'new' : 'paid'}">${n ? n + ' to look at' : 'nothing found'}</span></td><td>${esc(r.who || '')}</td></tr>`; }).join('')}</table>` : '<p style="margin:0;color:#64748b">No checks yet.</p>'}</div>
 <script>(function(){var f=document.getElementById('ck-file'),d=document.getElementById('ck-drop'),go=document.getElementById('ck-go'),m=document.getElementById('ck-msg'),picked=null;
 function pick(x){if(!x)return;picked=x;m.style.color='#64748b';m.textContent=x.name+' is ready to check.'}
@@ -163,6 +182,13 @@ fetch('/admin/check/run?kind=adhoc',{method:'POST',headers:{'Content-Type':'appl
     let src;
     if (kind === 'upload') src = fromUpload(id);
     else if (kind === 'artwork') src = fromArtwork(id);
+    else if (kind === 'gmail') {
+      const key = String(url.searchParams.get('key') || '');
+      if (!KEYRE.test(key) || !gmail.status().connected) return json(res, 400, { error: 'Gmail is not connected, or that attachment could not be found. Reload the page.' });
+      try { src = await gmail.fetchAttachment(key.split('~')[0], key.split('~')[1], MAX); }
+      catch (e) { if (!e.gone) console.error('[gmail fetch]', e.message); return json(res, 502, { error: e.gone ? 'Gmail is no longer connected. Reload the page to connect it again.' : e.status === 404 ? 'That email is no longer in the inbox.' : 'Could not fetch that attachment from Gmail just now. Try again.' }); }
+      if (!src.error) { if (!canCheck(src.ext)) src = { error: 'The checker reads PDF, JPG and PNG files.' }; else { src.ext = src.ext === 'jpeg' ? 'jpg' : src.ext; src.key = key; } }
+    }
     else if (kind === 'adhoc') {
       let name = '', notes = ''; try { name = decodeURIComponent(String(req.headers['x-file-name'] || '')); notes = decodeURIComponent(String(req.headers['x-notes'] || '')); } catch {}
       const ext = extOf(name);
@@ -183,7 +209,7 @@ fetch('/admin/check/run?kind=adhoc',{method:'POST',headers:{'Content-Type':'appl
 
   async function adminRoute(req, res, url, s) {
     const p = url.pathname;
-    if (p === '/admin/check') { homePage(res, s); return true; }
+    if (p === '/admin/check') { await homePage(res, s, url.searchParams.get('fresh') === '1'); return true; }
     if (p === '/admin/check/run' && req.method === 'POST') { await apiRun(req, res, url, s); return true; }
     const m = p.match(/^\/admin\/check\/(\d+)$/);
     if (m) { const row = db.prepare('SELECT * FROM art_checks WHERE id=?').get(+m[1]); if (!row) return false; resultPage(res, s, row); return true; }

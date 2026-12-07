@@ -369,6 +369,7 @@ ${filesHtml(e.id)}${CHECK.script(s)}<form class="card" method="post"><input type
     const rows = db.prepare('SELECT * FROM payments ORDER BY id DESC LIMIT 500').all();
     return send(res, 200, adminShell('Payments', `<h1>Payments</h1><p>Payments made through the website. Stripe remains the official record.</p><table><tr><th>When</th><th>Name</th><th>Invoice</th><th>Amount</th><th>Status</th></tr>${rows.map(r => `<tr><td>${melb(r.paid_at || r.created)}</td><td>${esc(r.name)}<br><small>${esc(r.email)}</small></td><td>${esc(r.invoice)}</td><td>${money(r.amount_cents)}${r.fee_cents ? '<br><small>+ ' + money(r.fee_cents) + ' fee</small>' : ''}</td><td><span class="tag ${esc(r.status)}">${esc(r.status)}</span></td></tr>`).join('') || '<tr><td colspan="5">No payments yet.</td></tr>'}</table>`, s));
   }
+  if (await GMAIL.route(req, res, url, s)) return;
   if (await CHECK.adminRoute(req, res, url, s)) return;
   if (await ASSIST.adminRoute(req, res, url, s)) return;
   if (JOBS && await JOBS.route(req, res, url, s)) return;
@@ -408,7 +409,8 @@ async function getReviews() {
 // ---------- jobs board, customers, settings, Claude connector (staff only) ----------
 const JOBS = require('./admin-jobs.js')({ db, esc, clean, send, json, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl, sendMail, limited, ipOf, E, assist: () => ASSIST, check: () => CHECK });
 const ASSIST = require('./assistant.js')({ db, esc, clean, json, readBody, limited, ipOf, E, DETAIL, safeEq, csrfOf, adminShell, send, baseUrl, melb, now, jobs: () => JOBS });
-const CHECK = require('./artcheck.js')({ db, esc, clean, json, readBody, limited, safeEq, csrfOf, adminShell, send, melb, now, UP_DIR, assist: () => ASSIST });
+const GMAIL = require('./gmail.js')({ db, E, SECRET, cookies, setCookie, baseUrl, safeEq, csrfOf, adminShell, send, esc, clean, readBody });
+const CHECK = require('./artcheck.js')({ db, esc, clean, json, readBody, limited, safeEq, csrfOf, adminShell, send, melb, now, UP_DIR, assist: () => ASSIST, gmail: GMAIL });
 
 // ---------- router ----------
 const OLD = { '/contact-us': '/contact', '/payment': '/pay', '/print-setup-guide': '/fileprep', '/faq': '/process', '/areas-we-service': '/contact', '/estimate': '/contact' };
