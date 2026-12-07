@@ -348,7 +348,7 @@ function renderDetail(slug){
     +'<p class="sec-p lt">'+esc(d.intro)+'</p>'
     +'<div class="hero-btns" style="margin:1.8rem 0 0">'
     +'<button class="btn btn-gold" onclick="goTo(\'contact\')">Get a quote &rarr;</button>'
-    +(d.preset?'<button class="btn btn-out" onclick="openEstimate(\''+d.preset+'\')">Get a rough estimate</button>':'')
+    +((d.preset&&window.ESTIMATE_ON)?'<button class="btn btn-out" onclick="openEstimate(\''+d.preset+'\')">Get a rough estimate</button>':'')
     +'</div></div></div>';
   h+='<section class="sec"><div class="sec-inner"><div class="sec-label rv">'+esc(d.itemsTitle)+'</div>'
     +'<div class="dt-items">';

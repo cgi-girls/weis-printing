@@ -560,7 +560,6 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
   <button class="mob-link" onclick="goTo('services');cmob()">Services</button>
   <button class="mob-link" onclick="goTo('jewish');cmob()">Jewish Occasions</button>
   <button class="mob-link" onclick="goTo('work');cmob()">Our Work</button>
-  <button class="mob-link" onclick="goTo('estimate');cmob()">Estimate</button>
   <button class="mob-link" onclick="goTo('fileprep');cmob()">File Prep</button>
   <button class="mob-link" onclick="goTo('process');cmob()">How It Works</button>
   <button class="mob-link" onclick="goTo('contact');cmob()">Contact</button>
@@ -577,7 +576,6 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
       </li>
       <li><button class="nb" onclick="goTo('jewish')">Jewish Occasions</button><div class="drop" id="drop-occ"></div></li>
       <li><a href="javascript:void(0)" onclick="goTo('work')">Our Work</a></li>
-      <li><a href="javascript:void(0)" onclick="goTo('estimate')">Estimate</a></li>
       <li><button class="nb" onclick="goTo('process')">Help</button><div class="drop"><a href="javascript:void(0)" onclick="goTo('process')">How It Works</a><a href="javascript:void(0)" onclick="goTo('fileprep')">File Prep</a></div></li>
       <li><a href="javascript:void(0)" class="nav-cta" onclick="goTo('contact')">Get a Quote</a></li>
     </ul>
@@ -845,7 +843,6 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
       <p class="sec-p lt rv d2" style="color:rgba(255,255,255,.75)">Bar and bas mitzvahs, weddings, a l'chaim, Sheva Brochos, a bris or an upsherin. Choose your occasion to see what families usually order, and call us when you are ready to plan.</p>
       <div class="hero-btns rv d3" style="margin:1.8rem 0 0">
         <button class="btn btn-gold" onclick="goTo('contact')">Start planning &rarr;</button>
-        <button class="btn btn-out" onclick="goTo('estimate')">Get a rough estimate</button>
       </div>
     </div>
   </div>
@@ -1051,14 +1048,6 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
           </div>
         </div>
       </div>
-      <div class="sep" style="margin:3rem 0"></div>
-      <div class="sec-label rv">On the Horizon</div>
-      <h2 class="sec-h rv d1" style="max-width:500px">More ways to work with <em>Weis Printing</em> — coming soon.</h2>
-      <div class="teaser-grid" style="margin-top:2rem">
-        <div class="teaser rv d1" style="background:var(--bg2);border-color:var(--border)"><div class="teaser-badge" style="background:rgba(15,118,110,.12);color:var(--gd)">Coming Soon</div><div class="teaser-t" style="color:var(--nv)">Customer Portal</div><div class="teaser-d" style="color:var(--mt)">Track orders, reprint past jobs, store artwork, and manage your account.</div></div>
-        <div class="teaser rv d2" style="background:var(--bg2);border-color:var(--border)"><div class="teaser-badge" style="background:rgba(15,118,110,.12);color:var(--gd)">Coming Soon</div><div class="teaser-t" style="color:var(--nv)">Online Invoice &amp; Payment</div><div class="teaser-d" style="color:var(--mt)">Look up and pay your invoice online using your email or invoice number.</div></div>
-        <div class="teaser rv d3" style="background:var(--bg2);border-color:var(--border)"><div class="teaser-badge" style="background:rgba(15,118,110,.12);color:var(--gd)">Coming Soon</div><div class="teaser-t" style="color:var(--nv)">Online Ordering</div><div class="teaser-d" style="color:var(--mt)">Order standard products directly with instant pricing and file upload.</div></div>
-      </div>
     </div>
   </section>
 </div><!-- /page-process -->
@@ -1203,7 +1192,6 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
           <li><button onclick="goTo('services')">All Services</button></li>
           <li><button onclick="goTo('jewish')">Jewish Occasions</button></li>
           <li><button onclick="goTo('work')">Our Work</button></li>
-          <li><button onclick="goTo('estimate')">Estimate</button></li>
           <li><button onclick="goTo('fileprep')">File Preparation</button></li>
           <li><button onclick="goTo('process')">How It Works</button></li>
           <li><button onclick="goTo('contact')">Contact &amp; Quote</button></li>
@@ -1258,7 +1246,9 @@ function cmob(){document.getElementById('mob').classList.remove('open')}
 // Page routing
 var pages=['home','services','jewish','fileprep','process','contact','estimate','work','pay','detail'];
 var SRV=!!window.WP_SERVER,firstNav=true;
+var ESTIMATE_ON=false; // estimator hidden until real prices are confirmed
 function goTo(name){
+  if(name==='estimate'&&!ESTIMATE_ON)name='contact';
   var slug=name;
   if(DETAIL[name]){renderDetail(name);name='detail'}
   else if(!(SRV&&firstNav)){document.title=(name==='pay'?'Make a Payment | ':name==='contact'?'Contact & Quotes | ':'')+'Weis Printing'+(name==='home'?' | Melbourne Print House | Est. 1968':'')}

@@ -57,7 +57,6 @@ const CORE = {
   services: ['Printing Services | Weis Printing', 'Business cards, letterheads, flyers, booklets, signage, calendars, stickers and school and community printing in Melbourne.'],
   jewish: ['Simcha Printing | Weis Printing', 'Printing for bar and bas mitzvahs, weddings, l\'chaim, Sheva Brochos and Yom Tov, in Hebrew and English.'],
   work: ['Our Work | Weis Printing', 'Photos of real Weis Printing jobs: name signs, bentchers, labels, welcome boards and seating charts.'],
-  estimate: ['Estimate | Weis Printing', 'Get a rough idea of what your printing will cost.'],
   fileprep: ['File Prep | Weis Printing', 'How to set up your artwork for print: sizes, bleed, file types and a free artwork checker.'],
   process: ['How It Works | Weis Printing', 'How ordering from Weis Printing works, from first call to finished print.'],
   contact: ['Contact & Quotes | Weis Printing', 'Call, email or send a quote request to Weis Printing, 296 Orrong Road, Caulfield North.'],
@@ -293,7 +292,7 @@ function enqTable(rows) {
 }
 
 // ---------- router ----------
-const OLD = { '/contact-us': '/contact', '/payment': '/pay', '/print-setup-guide': '/fileprep', '/faq': '/process', '/areas-we-service': '/contact' };
+const OLD = { '/contact-us': '/contact', '/payment': '/pay', '/print-setup-guide': '/fileprep', '/faq': '/process', '/areas-we-service': '/contact', '/estimate': '/contact' };
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
