@@ -73,6 +73,7 @@ const CORE = {
   contact: ['Contact & Quotes | Weis Printing', 'Call, email or send a quote request to Weis Printing, 296 Orrong Road, Caulfield North.'],
   pay: ['Make a Payment | Weis Printing', 'Pay a Weis Printing invoice securely by card.'],
 };
+if (DRAFT) CORE.kesubah = ['Kesubos | Weis Printing', 'How Weis Printing prepares a kesubah with your Rabbi and the Beis Din, and the details your Rabbi needs to confirm.'];
 if (DRAFT) CORE.story = ['Our Story | Weis Printing', 'Weis Printing is a family-owned print business in Caulfield North, Melbourne, printing since 1968.'];
 function pageMeta(slug) {
   if (Object.hasOwn(CORE, slug)) return CORE[slug];
@@ -85,6 +86,7 @@ function sitePage(slug) {
   const [title, desc] = pageMeta(slug);
   const site = (E.SITE_URL || '').replace(/\/$/, '');
   let h = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  if (!DRAFT) h = h.replace(/<!--DRAFT:\w+-->[\s\S]*?<!--\/DRAFT:\w+-->/g, '');     // unfinished pages never leave the server
   h = h.replace(/<title>.*?<\/title>/, `<title>${esc(title)}</title>`)
        .replace(/(<meta name="description" content=")[^"]*(")/, (m, a, b) => a + esc(desc) + b)
        .replace(/(<meta property="og:title" content=")[^"]*(")/, (m, a, b) => a + esc(title) + b)
