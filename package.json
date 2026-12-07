@@ -1,0 +1,8 @@
+{
+  "name": "weis-printing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Weis Printing website and admin. No dependencies: Node 22 built-ins only.",
+  "scripts": { "start": "node --no-warnings server.js" },
+  "engines": { "node": "22.x" }
+}
