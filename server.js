@@ -73,7 +73,7 @@ const CORE = {
   contact: ['Contact & Quotes | Weis Printing', 'Call, email or send a quote request to Weis Printing, 296 Orrong Road, Caulfield North.'],
   pay: ['Make a Payment | Weis Printing', 'Pay a Weis Printing invoice securely by card.'],
 };
-if (DRAFT) CORE.kesubah = ['Kesubos | Weis Printing', 'How Weis Printing prepares a kesubah with your Rabbi and the Beis Din, and the details your Rabbi needs to confirm.'];
+if (DRAFT) CORE.kesubah = ['Kesubos | Weis Printing', 'How Weis Printing prepares a kesubah (ketubah) with your Rabbi and the Beis Din, and the details your Rabbi needs to confirm.'];
 if (DRAFT) CORE.story = ['Our Story | Weis Printing', 'Weis Printing is a family-owned print business in Caulfield North, Melbourne, printing since 1968.'];
 function pageMeta(slug) {
   if (Object.hasOwn(CORE, slug)) return CORE[slug];
