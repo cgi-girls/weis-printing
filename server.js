@@ -93,7 +93,7 @@ function sitePage(slug) {
        .replace(/(<meta property="og:description" content=")[^"]*(")/, (m, a, b) => a + esc(desc) + b)
        .replace(/(<meta property="og:url" content=")[^"]*(")/, (m, a, b) => a + esc((site || 'https://weisprinting.com.au') + '/' + slug) + b)
        .replace(/<meta name="robots"[^>]*>/, `<meta name="robots" content="${E.SITE_INDEX === '1' ? 'index, follow' : 'noindex, nofollow'}">`);
-  let head = `<base href="/"><script>window.WP_SERVER=1;window.WP_PAY=${E.STRIPE_SECRET_KEY ? 1 : 0};window.WP_STORY=${DRAFT ? 1 : 0};window.WP_ASSIST=${ASSIST ? ASSIST.bubbleMode() : 0};window.WP_FEE=${JSON.stringify([FEE_PCT, FEE_FIX])}</script>`;
+  let head = `<base href="/"><script>window.WP_SERVER=1;window.WP_PAY=${E.STRIPE_SECRET_KEY ? 1 : 0};window.WP_STORY=${DRAFT ? 1 : 0};window.WP_ASSIST=${ASSIST ? ASSIST.bubbleMode() : 0};window.WP_CHECK=${CHECK && CHECK.publicOn() ? 1 : 0};window.WP_FEE=${JSON.stringify([FEE_PCT, FEE_FIX])}</script>`;
   if (site) head += `<link rel="canonical" href="${esc(site + '/' + slug)}">`;
   if (/^G-[A-Z0-9]+$/.test(E.GA_ID || '')) head += `<script async src="https://www.googletagmanager.com/gtag/js?id=${E.GA_ID}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${E.GA_ID}')</script>`;
   return h.replace('<head>', '<head>' + head);
@@ -248,7 +248,7 @@ async function apiStripeHook(req, res) {
 
 // ---------- admin ----------
 const STATUSES = ['new', 'replied', 'quoted', 'in progress', 'done', 'spam'];
-const ADMIN_NAV = [['/admin', 'Dashboard'], ['/admin/assistant', 'Assistant'], ['/admin/check', 'Check artwork'], ['/admin/jobs', 'Jobs'], ['/admin/projects', 'Projects'], ['/admin/customers', 'Customers'], ['/admin/enquiries', 'Enquiries'], ['/admin/payments', 'Payments in'], ['/admin/bills', 'Bills to pay'], ['/admin/reports', 'Reports'], ['/admin/settings', 'Settings']];
+const ADMIN_NAV = [['/admin', 'Dashboard'], ['/admin/assistant', 'Assistant'], ['/admin/check', 'Check artwork'], ['/admin/phone', 'Phone'], ['/admin/jobs', 'Jobs'], ['/admin/projects', 'Projects'], ['/admin/customers', 'Customers'], ['/admin/enquiries', 'Enquiries'], ['/admin/payments', 'Payments in'], ['/admin/bills', 'Bills to pay'], ['/admin/reports', 'Reports'], ['/admin/settings', 'Settings']];
 const ADMIN_CSS = `:root{--nv:#0B1220;--tl:#0F766E;--tl2:#2DD4BF;--bg:#F3F6F9;--line:#E3E9EF;--mt:#5B6777;--ink:#111827}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 'DM Sans',system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}a{color:var(--tl)}
 h1,h2,h3,.brand,.stats b{font-family:'Manrope',system-ui,sans-serif}h1{font-size:1.5rem;margin:.2rem 0 1rem;letter-spacing:-.01em}h2{font-size:1.05rem;margin:1.6rem 0 .7rem}
@@ -372,6 +372,7 @@ ${filesHtml(e.id)}${CHECK.script(s)}<form class="card" method="post"><input type
   if (await ORDER.adminRoute(req, res, url, s)) return;
   if (await GMAIL.route(req, res, url, s)) return;
   if (await CHECK.adminRoute(req, res, url, s)) return;
+  if (await PHONE.adminRoute(req, res, url, s)) return;
   if (await ASSIST.adminRoute(req, res, url, s)) return;
   if (JOBS && await JOBS.route(req, res, url, s)) return;
   send(res, 404, adminShell('Not found', '<div class="card">Page not found.</div>', s));
@@ -408,11 +409,12 @@ async function getReviews() {
 }
 
 // ---------- jobs board, customers, settings, Claude connector (staff only) ----------
-const JOBS = require('./admin-jobs.js')({ db, esc, clean, send, json, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl, sendMail, limited, ipOf, E, assist: () => ASSIST, check: () => CHECK, order: () => ORDER });
+const JOBS = require('./admin-jobs.js')({ db, esc, clean, send, json, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl, sendMail, limited, ipOf, E, assist: () => ASSIST, check: () => CHECK, order: () => ORDER, phone: () => PHONE });
 const ASSIST = require('./assistant.js')({ db, esc, clean, json, readBody, limited, ipOf, E, DETAIL, safeEq, csrfOf, adminShell, send, baseUrl, melb, now, jobs: () => JOBS });
 const ORDER = require('./orderlink.js')({ db, esc, clean, send, json, readBody, safeEq, csrfOf, limited, ipOf, baseUrl, sendMail, melb, now, UP_DIR });
 const GMAIL = require('./gmail.js')({ db, E, SECRET, cookies, setCookie, baseUrl, safeEq, csrfOf, adminShell, send, esc, clean, readBody });
-const CHECK = require('./artcheck.js')({ db, esc, clean, json, readBody, limited, safeEq, csrfOf, adminShell, send, melb, now, UP_DIR, assist: () => ASSIST, gmail: GMAIL });
+const CHECK = require('./artcheck.js')({ db, esc, clean, json, readBody, limited, safeEq, csrfOf, adminShell, send, melb, now, UP_DIR, assist: () => ASSIST, gmail: GMAIL, ipOf, E });
+const PHONE = require('./phone.js')({ db, esc, clean, json, send, readBody, limited, safeEq, csrfOf, adminShell, baseUrl, sendMail, melb, now, E, DETAIL, assist: () => ASSIST, jobs: () => JOBS });
 
 // ---------- router ----------
 const OLD = { '/contact-us': '/contact', '/payment': '/pay', '/print-setup-guide': '/fileprep', '/faq': '/process', '/areas-we-service': '/contact', '/estimate': '/contact' };
@@ -426,11 +428,13 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && p === '/api/enquiry') return await apiEnquiry(req, res);
     if (req.method === 'POST' && p === '/api/pay') return await apiPay(req, res);
     if (req.method === 'POST' && p === '/api/upload') return await apiUpload(req, res);
+    if (req.method === 'POST' && p === '/api/artcheck') return await CHECK.apiPublic(req, res);
     if (req.method === 'POST' && p === '/api/assistant') return await ASSIST.apiPublic(req, res);
     if (req.method === 'POST' && p === '/api/stripe/webhook') return await apiStripeHook(req, res);
     if (p.startsWith('/mcp/')) return await JOBS.mcp(req, res, p);
     if (p === '/admin' || p.startsWith('/admin/')) return await admin(req, res, url);
     if (p.startsWith('/order/')) return await ORDER.publicRoute(req, res, url);
+    if (p.startsWith('/phone/')) return await PHONE.publicRoute(req, res, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
     if (OLD[p]) { res.writeHead(301, { Location: OLD[p] }); return res.end(); }
     if (p === '/robots.txt') return send(res, 200, E.SITE_INDEX === '1' ? `User-agent: *\nDisallow: /admin\nSitemap: ${baseUrl(req)}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n', { 'Content-Type': 'text/plain' });

@@ -104,3 +104,35 @@ The customer sees: where the order is up to (Request received, Artwork and proof
 Their answer goes into the job's history and is emailed to staff. Approving an older version, or approving twice, is refused. "Switch the link off" on the job page closes the page at once. The page is marked noindex and wrong links are rate limited.
 
 Staff upload a proof (PDF, JPG or PNG) from the same card; it becomes the next artwork version.
+
+## Customer artwork check (File Prep page)
+
+In `artcheck.js` (`POST /api/artcheck`) and the "Have your file looked over" box on the File Prep page. Off until "Let customers have their artwork looked over by AI" is ticked in Settings, and it needs `ANTHROPIC_API_KEY`.
+
+The customer uploads a PDF, JPG or PNG (up to 20 MB) and gets a short list of things worth a second look, plus up to three questions with buttons (for example borderless or white border). They can then send the file and their answers to Weis Printing as an enquiry. Staff see the file on the enquiry with the check result beside it.
+
+It never says a file is approved, never gives a price and never changes the file. Limits: 4 checks an hour per visitor, 40 a day in total (`CHECK_DAILY_MAX`). A file that is not sent on is removed after a day.
+
+## Four ways in (home page, preview only)
+
+A "Where would you like to start?" section with four cards: I know what I need, I have an occasion, I have a file ready, I need a hand. It sits between `<!--DRAFT:start4-->` markers in `index.html`, so it shows on the test copy only. To publish it, remove the two marker lines.
+
+## Phone receptionist
+
+File: `phone.js`. Staff page: `/admin/phone`.
+
+An AI that answers the phone: quick facts (hours, address, what is printed, how to send artwork), a message (name, number, what it is about) saved as an enquiry and emailed to staff, and a put-through to a person during opening hours. It never gives a price, never promises a date and never takes a payment. A caller whose number matches a customer record can be told which stage their job is at; amounts owed only if that is ticked in the phone settings.
+
+How a call works: the phone company (Twilio) answers, turns the caller's speech into text and posts it to `/phone/turn`; the reply text is read out by Twilio's voice. No audio is kept here, only the written call, which is listed on the Phone page.
+
+The "Try it" box on the Phone page is a practice call in text. It works as soon as `ANTHROPIC_API_KEY` is set and needs no phone number.
+
+To answer real calls it also needs:
+1. A Twilio account and an Australian number (or the existing number forwarded to it).
+2. Twilio's Auth Token in Railway as `TWILIO_AUTH_TOKEN`. Every request is checked against it, so nobody else can post fake calls.
+3. On the Twilio number: "A call comes in" set to Webhook, POST, `https://weisprinting.com.au/phone/voice`, and "Call status changes" to `https://weisprinting.com.au/phone/status`.
+4. "Answer calls" ticked on the Phone page.
+
+Optional variables: `PHONE_MODEL` (default `claude-haiku-5-5`, chosen for speed), `PHONE_VOICE` (default `Polly.Olivia-Neural`), `PHONE_DAILY_MAX` (default 400 caller turns a day).
+
+Not built yet: a text message to staff when a call comes in, and following up missed calls.

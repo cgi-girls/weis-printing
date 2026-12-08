@@ -378,6 +378,7 @@ ${jobTable(js)}
           putSet('digest_on', f.get('digest_on') === '1' ? '1' : '0');
           putSet('assist_public', f.get('assist_public') === '1' ? '1' : '0');
           putSet('help_public', f.get('help_public') === '1' ? '1' : '0');
+          putSet('check_public', f.get('check_public') === '1' ? '1' : '0');
         } else if (a === 'test') {
           const ok = await sendMail('Weis Printing: today\'s jobs (test)', summary(baseUrl(req)).text);
           putSet('digest_test', (ok ? 'Sent ' : 'Could not send ') + melb(now()));
@@ -395,6 +396,7 @@ ${jobTable(js)}
 </div>
 <div style="margin-top:1rem"><label class="tick"><input type="checkbox" name="help_public" value="1"${getSet('help_public') === '1' ? ' checked' : ''}> Show the "Need a hand?" help box to customers on the website (no AI)</label><p style="font-size:.82rem;color:#64748b;margin:.3rem 0 0">Fixed answers (hours, artwork, paying, kesubos) and a few questions that end in a quote or call-back request sent to you as an enquiry, with any files the customer attaches. If the AI chat below is also on, customers get the AI chat instead.</p></div>
 <div style="margin-top:1rem"><label class="tick"><input type="checkbox" name="assist_public" value="1"${getSet('assist_public') === '1' ? ' checked' : ''}${AI.ready ? '' : ' disabled'}> Show the assistant chat bubble to customers on the website</label><p style="font-size:.82rem;color:#64748b;margin:.3rem 0 0">${AI.ready ? `It answers from what is on the website, never gives prices, and offers to send the customer's request to you as an enquiry. Limit: ${AI.dailyMax} customer messages a day. This month: ${aiUse('public')} customer messages, ${aiUse('staff')} staff messages.` : 'Needs the assistant key first (see below). Try the staff assistant yourself before switching this on.'}</p></div>
+<div style="margin-top:1rem"><label class="tick"><input type="checkbox" name="check_public" value="1"${getSet('check_public') === '1' ? ' checked' : ''}${AI.ready ? '' : ' disabled'}> Let customers have their artwork looked over by AI on the File Prep page</label><p style="font-size:.82rem;color:#64748b;margin:.3rem 0 0">${AI.ready ? 'The customer uploads a PDF or picture and gets a short list of things worth a second look, plus a question or two (such as borderless or white border). They can then send the file and their answers to you as an enquiry. It never says a file is approved, never gives a price and never changes the file. Limit: 4 checks an hour per visitor.' : 'Needs the assistant key first (see below).'}</p></div>
 <p><button>Save</button></p></form>
 <form class="card row" method="post">${csrf}<input type="hidden" name="action" value="test"><button class="ghost">Send the summary now as a test</button><span style="font-size:.85rem;color:#64748b">${esc(getSet('digest_test'))}</span></form>
 <div class="card"><h2 style="margin-top:0">What is connected</h2><div class="conn">
@@ -406,7 +408,7 @@ ${row(!!E.GOOGLE_PLACES_KEY, 'Google reviews on the home page', E.GOOGLE_PLACES_
 ${row((E.MCP_TOKEN || '').length >= 24, 'Claude connector', (E.MCP_TOKEN || '').length >= 24 ? (E.MCP_WRITE === '1' ? 'Claude can read jobs, customers and enquiries, and can add jobs, notes, artwork versions and move stages. It cannot email anyone or mark anything paid.' : 'Claude can read jobs, customers and enquiries. It cannot change anything.') : 'Lets you ask Claude about jobs and customers. Read-only. Off until a secret token is set.')}
 ${row(null, 'Xero (invoices and bills)', 'Planned: create the invoice automatically when a job is marked ready, and show what is owed. Needs Xero access.')}
 ${row(null, 'Email intake', 'Planned: turn customer emails into jobs and attach artwork versions automatically. Needs access to the mailbox.')}
-${row(null, 'Phone assistant', 'Planned: the caller lookup it needs is already built into the Claude connector.')}
+${(() => { const P = c.phone ? c.phone().status() : {}; return row(!!P.on, 'Phone receptionist', P.on ? 'Answering calls. See <a href="/admin/phone">Phone</a> for the call log.' : 'Built, not answering calls yet. Try a practice call and see what it still needs at <a href="/admin/phone">Phone</a>.'); })()}
 </div></div>`, s);
       return true;
     }

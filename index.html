@@ -132,6 +132,16 @@ h1.hero-h em{color:var(--gd2);font-style:italic}
 .ti strong{color:var(--mt);font-weight:500}
 
 /* SERVE CARDS */
+.start4{padding-bottom:1rem}
+.start-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-top:2.2rem}
+.start-card{min-width:0;width:100%;white-space:normal;display:flex;flex-direction:column;align-items:flex-start;gap:.55rem;text-align:left;background:#fff;border:1px solid var(--border);border-radius:12px;padding:1.4rem 1.3rem;font:inherit;color:var(--ink);cursor:pointer;transition:transform .2s,box-shadow .2s,border-color .2s}
+.start-card:hover,.start-card:focus-visible{transform:translateY(-3px);border-color:var(--gd);box-shadow:0 12px 28px rgba(15,118,110,.14)}
+.start-ic{width:44px;height:44px;border-radius:10px;background:rgba(15,118,110,.1);color:var(--gd);display:flex;align-items:center;justify-content:center}
+.start-t{font-family:'Manrope',sans-serif;font-weight:800;font-size:1.08rem;color:var(--nv);letter-spacing:-.01em}
+.start-d{font-size:.86rem;line-height:1.6;color:var(--mt);flex:1}
+.start-l{font-size:.84rem;font-weight:600;color:var(--gd);margin-top:.2rem}
+@media(max-width:980px){.start-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.start-grid{grid-template-columns:1fr}.start-card{padding:1.1rem}}
 .serve-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin-top:3rem}
 .serve-card{border-radius:8px;overflow:hidden;position:relative;cursor:pointer;display:block;transition:transform .25s,box-shadow .25s}
 .serve-card:hover{transform:translateY(-6px);box-shadow:0 28px 60px rgba(13,17,32,.18)}
@@ -651,6 +661,42 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
     </div>
   </div>
 
+  <!--DRAFT:start4-->
+  <!-- FOUR WAYS IN -->
+  <section class="sec start4">
+    <div class="sec-inner">
+      <div class="sec-label rv">Start Here</div>
+      <h2 class="sec-h rv d1">Where would you like to <em>start?</em></h2>
+      <div class="start-grid">
+        <button type="button" class="start-card rv d1" onclick="goTo('services')">
+          <span class="start-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg></span>
+          <span class="start-t">I know what I need</span>
+          <span class="start-d">Business cards, flyers, booklets, invitations. Go straight to the product.</span>
+          <span class="start-l">See what we print &rarr;</span>
+        </button>
+        <button type="button" class="start-card rv d2" onclick="goTo('jewish')">
+          <span class="start-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+          <span class="start-t">I have an occasion</span>
+          <span class="start-d">A wedding, bar or bas mitzvah, bris or kiddush. See what families usually order.</span>
+          <span class="start-l">Printing for simchas &rarr;</span>
+        </button>
+        <button type="button" class="start-card rv d3" onclick="goTo('fileprep')">
+          <span class="start-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M12 5l-4 4M12 5l4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+          <span class="start-t">I have a file ready</span>
+          <span class="start-d">Check your artwork is set up for print, then send it to us for a quote.</span>
+          <span class="start-l">Check and send a file &rarr;</span>
+        </button>
+        <button type="button" class="start-card rv d4" onclick="startHelp()">
+          <span class="start-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 16 0z"/><path d="M9.5 10a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.4M12 16.5v.01"/></svg></span>
+          <span class="start-t">I need a hand</span>
+          <span class="start-d">Not sure what you need or what it is called? Tell us in your own words.</span>
+          <span class="start-l">Get help &rarr;</span>
+        </button>
+      </div>
+    </div>
+  </section>
+  <!--/DRAFT:start4-->
+
   <!-- WHO WE SERVE -->
   <section class="sec">
     <div class="sec-inner">
@@ -971,6 +1017,26 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
                 <div class="pv-warn" id="pvwarnB"></div>
                 <div class="pv-ctrl"><button class="ctrl-r" id="pvreset">Check another file</button></div>
               </div>
+            </div>
+          </div>
+          <div class="pt-wrap" id="aic" hidden style="margin-top:1.25rem">
+            <div class="pt-head">
+              <h3>Have your file looked over</h3>
+              <p>Upload a PDF, JPG or PNG and get a quick first look: words too close to the edge, blurry pictures, spelling and dates worth a second glance.</p>
+            </div>
+            <div class="pt-body">
+              <div id="aic-1">
+                <label class="pv-size">What is it?<select id="aic-what"><option>Invitation</option><option>Business card</option><option>Flyer or poster</option><option>Booklet or bentcher</option><option>Sign or banner</option><option>Something else</option></select></label>
+                <div class="uz" id="aic-uz" style="padding:1.6rem 1.2rem;margin-top:.9rem">
+                  <input type="file" id="aic-file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+                  <div class="uz-t" id="aic-name">Drop your file here, or click to choose it</div>
+                  <div class="uz-s">PDF, JPG or PNG, up to 20 MB</div>
+                </div>
+                <button type="button" class="aic-go" id="aic-go">Check my file</button>
+                <div class="aic-msg" id="aic-msg"></div>
+                <p class="aic-fine">Your file is read by an AI checker and kept for a day so you can send it on to us. It is a first look only: Weis Printing checks every file by hand before anything is printed.</p>
+              </div>
+              <div id="aic-2" hidden></div>
             </div>
           </div>
           <div style="margin-top:1.25rem;padding:1rem 1.25rem;background:var(--bg2);border-radius:var(--r);font-size:.82rem;color:var(--mt);line-height:1.75">
@@ -1483,6 +1549,7 @@ var pages=['home','services','jewish','fileprep','process','contact','estimate',
 var STORY_ON=!!window.WP_STORY; // Our Story page: draft until the owners have read it
 if(STORY_ON)[].forEach.call(document.querySelectorAll('.story-link'),function(el){el.hidden=false});
 var SRV=!!window.WP_SERVER,firstNav=true;
+function startHelp(){var b=document.getElementById('as-btn');if(window.WP_ASSIST&&b){b.click();return}goTo('contact')}
 var ESTIMATE_ON=false; // estimator hidden until real prices are confirmed
 function goTo(name){
   if(name==='estimate'&&!ESTIMATE_ON)name='contact';
@@ -1592,6 +1659,78 @@ function subPay(e){
 }
 
 </script>
+<!-- Customer artwork check on the File Prep page. Only appears when the server switches it on (window.WP_CHECK). -->
+<style>
+.aic-go{width:100%;margin-top:.9rem;padding:.8rem;background:var(--gd);color:#fff;border:0;border-radius:var(--r);font-weight:600;font-size:.9rem}
+.aic-go:disabled{opacity:.6;cursor:wait}
+.aic-msg{font-size:.84rem;margin-top:.6rem;color:var(--mt);min-height:1.2em}
+.aic-msg.bad{color:#991B1B}
+.aic-fine{font-size:.76rem;color:var(--lt);line-height:1.6;margin-top:.5rem}
+.aic-sum{font-size:.95rem;line-height:1.6;color:var(--ink)}
+.aic-h{font-family:'Manrope',sans-serif;font-weight:700;font-size:.95rem;color:var(--nv);margin:1.2rem 0 .5rem}
+.aic-f{border-left:3px solid #F59E0B;background:#FFFBEB;border-radius:0 8px 8px 0;padding:.65rem .85rem;margin-bottom:.55rem;font-size:.86rem;line-height:1.55}
+.aic-f b{display:block;font-size:.76rem;color:#92400E;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.15rem}
+.aic-f span{display:block;color:var(--gd);margin-top:.2rem}
+.aic-ok{border-left:3px solid var(--gd);background:#ECFDF5;border-radius:0 8px 8px 0;padding:.65rem .85rem;font-size:.86rem}
+.aic-q{margin-bottom:.9rem;font-size:.88rem;line-height:1.5}
+.aic-opts{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem}
+.aic-opts button{background:#fff;border:1px solid var(--gd);color:var(--gd);border-radius:999px;padding:.42rem .85rem;font-size:.84rem;font-weight:600}
+.aic-opts button.on{background:var(--gd);color:#fff}
+.aic-in{width:100%;margin-top:.25rem;margin-bottom:.6rem;border:1px solid rgba(17,24,39,.18);border-radius:8px;padding:.6rem .7rem;font:inherit;font-size:16px;color:var(--ink);background:#fff}
+.aic-lab{display:block;font-size:.78rem;font-weight:600;color:var(--mt)}
+</style>
+<script>
+(function(){
+  if(!window.WP_CHECK)return;
+  var $=function(i){return document.getElementById(i)},box=$('aic');if(!box)return;box.hidden=false;
+  var file=null,fin=$('aic-file'),go=$('aic-go'),msg=$('aic-msg'),uz=$('aic-uz'),s1=$('aic-1'),s2=$('aic-2'),res=null,ans={};
+  function say(t,bad){msg.textContent=t||'';msg.className='aic-msg'+(bad?' bad':'')}
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+  function pick(f){if(!f)return;if(!/\.(pdf|jpe?g|png)$/i.test(f.name)){say('Please choose a PDF, JPG or PNG. For other files, email weisprinting@gmail.com.',true);return}
+    if(f.size>20*1024*1024){say('That file is larger than 20 MB. Please email it to weisprinting@gmail.com.',true);return}
+    file=f;$('aic-name').textContent=f.name;say('')}
+  fin.addEventListener('change',function(){pick(fin.files[0])});
+  ['dragover','dragenter'].forEach(function(n){uz.addEventListener(n,function(e){e.preventDefault()})});
+  uz.addEventListener('drop',function(e){e.preventDefault();pick(e.dataTransfer.files[0])});
+  go.addEventListener('click',function(){
+    if(!file){say('Choose a file first.',true);return}
+    go.disabled=true;go.textContent='Looking over your file...';say('This takes about half a minute. Please keep this page open.');
+    fetch('/api/artcheck',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-File-Name':encodeURIComponent(file.name),'X-What':encodeURIComponent($('aic-what').value)},body:file})
+      .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'');return j})})
+      .then(function(j){res=j;show()})
+      .catch(function(e){go.disabled=false;go.textContent='Check my file';say(e&&e.message&&e.message!=='Failed to fetch'?e.message:'We could not check that just now. Please email your file to weisprinting@gmail.com or call us on 0414 332 990.',true)});
+  });
+  function show(){
+    s1.hidden=true;s2.hidden=false;s2.innerHTML='';ans={};
+    s2.appendChild(el('p','aic-sum',res.summary));
+    if(res.findings.length){s2.appendChild(el('div','aic-h','Worth a second look'));
+      res.findings.forEach(function(f){var d=el('div','aic-f');d.appendChild(el('b',null,f.where));d.appendChild(document.createTextNode(f.issue));if(f.suggestion)d.appendChild(el('span',null,f.suggestion));s2.appendChild(d)})}
+    else s2.appendChild(el('div','aic-ok','Nothing stood out on this first look.'));
+    if(res.questions.length){s2.appendChild(el('div','aic-h','A quick question or two'));
+      res.questions.forEach(function(q,i){var d=el('div','aic-q');d.appendChild(document.createTextNode(q.question));var o=el('div','aic-opts');
+        q.options.forEach(function(t){var b=el('button',null,t);b.type='button';b.addEventListener('click',function(){ans[i]=t;[].forEach.call(o.children,function(x){x.className=x===b?'on':''})});o.appendChild(b)});d.appendChild(o);s2.appendChild(d)})}
+    s2.appendChild(el('div','aic-h','Send it to Weis Printing'));
+    s2.appendChild(el('p','aic-fine','We will look at it by hand and come back to you with a quote or any changes needed. Nothing is printed until you approve it.'));
+    var f=el('form');f.innerHTML='<label class="aic-lab">Your name<input class="aic-in" name="name" required maxlength="120" autocomplete="name"></label><label class="aic-lab">Phone or email<input class="aic-in" name="contact" required maxlength="200"></label><label class="aic-lab">Anything else we should know? (optional)<textarea class="aic-in" name="note" rows="2" maxlength="1500" placeholder="How many, what size, when you need it"></textarea></label><div style="position:absolute;left:-9999px" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div><button class="aic-go" style="margin-top:.2rem">Send this file to Weis Printing</button><div class="aic-msg"></div>';
+    s2.appendChild(f);
+    var again=el('button','ctrl-r','Check another file');again.type='button';again.style.marginTop='.8rem';again.addEventListener('click',reset);s2.appendChild(again);
+    f.addEventListener('submit',function(e){e.preventDefault();var b=f.querySelector('button'),m=f.querySelector('.aic-msg'),c=f.contact.value.trim(),isMail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c);
+      if(!isMail&&c.replace(/\D/g,'').length<8){m.className='aic-msg bad';m.textContent='Please enter a phone number or an email address so we can reply.';return}
+      var lines=['Sent from the artwork check on the website.','File: '+res.name,'What it is: '+$('aic-what').value];
+      res.questions.forEach(function(q,i){lines.push('Q: '+q.question,'A: '+(ans[i]||'(not answered)'))});
+      if(res.findings.length)lines.push('The check showed the customer '+res.findings.length+(res.findings.length===1?' thing':' things')+' worth a second look. Open the file below to see them.');
+      if(f.note.value.trim())lines.push('','Their note: '+f.note.value.trim());
+      b.disabled=true;b.textContent='Sending...';m.textContent='';
+      fetch('/api/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:f.name.value,email:isMail?c:'',phone:isMail?'':c,product:'Artwork check: '+$('aic-what').value,message:lines.join('\n'),source:'artwork check',files:[res.token],website:f.website.value})})
+        .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'');return j})})
+        .then(function(){s2.innerHTML='';s2.appendChild(el('div','aic-ok','Thank you. Your file and answers are with Weis Printing, and we will be in touch.'));var a=el('button','ctrl-r','Check another file');a.type='button';a.style.marginTop='.8rem';a.addEventListener('click',reset);s2.appendChild(a)})
+        .catch(function(e){b.disabled=false;b.textContent='Send this file to Weis Printing';m.className='aic-msg bad';m.textContent=e&&e.message&&e.message!=='Failed to fetch'?e.message:'That did not send. Please call us on 0414 332 990.'});
+    });
+  }
+  function reset(){file=null;res=null;fin.value='';$('aic-name').textContent='Drop your file here, or click to choose it';go.disabled=false;go.textContent='Check my file';say('');s2.hidden=true;s2.innerHTML='';s1.hidden=false}
+})();
+</script>
+
 <!-- Assistant chat bubble. Only appears when the server switches it on (window.WP_ASSIST). -->
 <style>
 #as-btn{position:fixed;right:max(1rem,env(safe-area-inset-right,0px));bottom:calc(1rem + env(safe-area-inset-bottom,0px));z-index:9000;display:none;align-items:center;gap:.55rem;background:var(--gd);color:#fff;border:0;border-radius:999px;padding:.8rem 1.15rem .8rem .95rem;font:600 .92rem 'DM Sans',sans-serif;box-shadow:0 10px 30px rgba(11,18,32,.28);transition:transform .2s,background .2s}
