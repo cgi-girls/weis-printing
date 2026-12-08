@@ -26,7 +26,7 @@ CREATE INDEX IF NOT EXISTS hits_day ON hits(day, kind);`);
   }
   const BOT = /bot|crawl|spider|slurp|headless|lighthouse|preview|monitor|curl|wget|python|node-fetch|facebookexternalhit|whatsapp/i;
   const who = req => { const ua = String(req.headers['user-agent'] || ''); return { ua, vid: crypto.createHash('sha256').update(saltNow() + '|' + ipOf(req) + '|' + ua).digest('hex').slice(0, 12), device: /Mobi|Android|iPhone|iPod/i.test(ua) ? 'phone' : /iPad|Tablet/i.test(ua) ? 'tablet' : 'computer' }; };
-  const skip = req => !!sessionOf(req) || BOT.test(String(req.headers['user-agent'] || '')) || !req.headers['user-agent'];
+  const skip = req => !!sessionOf(req) || /(?:^|;\s*)wp_ns=1/.test(String(req.headers.cookie || '')) || BOT.test(String(req.headers['user-agent'] || '')) || !req.headers['user-agent'];
   const put = (kind, name, detail, ref, w, secs) => db.prepare('INSERT INTO hits(day,kind,name,detail,ref,device,vid,secs) VALUES(?,?,?,?,?,?,?,?)').run(melbDay(), kind, name, detail || '', ref || '', w.device, w.vid, secs || 0);
   // Used by the server itself for things it knows for certain, such as a request that was really sent.
   function record(req, name, detail) { try { if (!skip(req)) put('action', clean(name, 60), clean(detail, 80), '', who(req)); } catch (e) { console.error('[stats]', e.message); } }

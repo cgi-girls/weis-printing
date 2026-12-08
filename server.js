@@ -138,7 +138,7 @@ function sessionOf(req) {
   if (!SECRET) return null;
   const [body, sig] = String(cookies(req).wp_s || '').split('.');
   if (!body || !sig || !safeEq(sig, hmac(body))) return null;
-  try { const s = JSON.parse(Buffer.from(body, 'base64url').toString()); return s.exp > Date.now() && ADMINS.includes(s.email) ? s : null; } catch { return null; }
+  try { const s = JSON.parse(Buffer.from(body, 'base64url').toString()); const w = s.exp > Date.now() ? USERS.who(s.email) : null; return w ? { email: s.email, exp: s.exp, role: w.role, name: w.name, owner: w.owner, can: w.can } : null; } catch { return null; }
 }
 const csrfOf = s => hmac('csrf:' + s.email + ':' + s.exp);
 async function sendMail(subject, text, replyTo) {
@@ -266,6 +266,8 @@ function adminShell(title, body, s) { return SHELL.render(title, body, s); }
 function startSession(req, res, email) {
   const body = Buffer.from(JSON.stringify({ email, exp: Date.now() + 12 * 3600e3 })).toString('base64url');
   setCookie(res, req, 'wp_s', body + '.' + hmac(body), 12 * 3600);
+  setCookie(res, req, 'wp_ns', '1', 400 * 86400);          // this browser belongs to staff: leave it out of the website stats from now on
+  USERS.seen(email);
 }
 async function admin(req, res, url) {
   const p = url.pathname, devOk = E.DEV_LOGIN === '1' && isLocal(req) && !req.headers['x-forwarded-for'] && /^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(req.socket.remoteAddress || '');
@@ -284,14 +286,17 @@ async function admin(req, res, url) {
       const t = await (await fetch('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ code, client_id: E.GOOGLE_CLIENT_ID, client_secret: E.GOOGLE_CLIENT_SECRET, redirect_uri: baseUrl(req) + '/admin/callback', grant_type: 'authorization_code' }) })).json();
       const u = await (await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: 'Bearer ' + t.access_token } })).json();
       const email = String(u.email || '').toLowerCase();
-      if (u.email_verified && !ADMINS.includes(email) && ACCOUNT.on()) { ACCOUNT.startCustomer(req, res, email); res.writeHead(302, { Location: '/account' }); return res.end(); }   // a customer who chose Google
-      if (!u.email_verified || !ADMINS.includes(email)) return send(res, 403, adminShell('No access', `<div class="card"><h1>No access</h1><p>${esc(email || 'That account')} is not on the admin list.</p></div>`));
+      if (u.email_verified && !USERS.isStaff(email) && ACCOUNT.on()) { ACCOUNT.startCustomer(req, res, email); res.writeHead(302, { Location: '/account' }); return res.end(); }   // a customer who chose Google
+      if (!u.email_verified || !USERS.isStaff(email)) return send(res, 403, adminShell('No access', `<div class="card"><h1>No access</h1><p>${esc(email || 'That account')} is not on the admin list.</p></div>`));
       startSession(req, res, email); res.writeHead(302, { Location: '/admin' }); return res.end();
     } catch (e) { console.error('[login]', e.message); return send(res, 502, adminShell('Sign in', '<div class="card"><p>Sign-in failed. <a href="/admin/login">Try again</a>.</p></div>')); }
   }
   if (p === '/admin/logout') { setCookie(res, req, 'wp_s', '', 0); res.writeHead(302, { Location: '/signin' }); return res.end(); }
   const s = sessionOf(req);
   if (!s) { res.writeHead(302, { Location: '/signin' }); return res.end(); }
+  const no = USERS.blocked(p, url, s);
+  if (no) return send(res, 403, adminShell('Not available', `<div class="card"><h1>Not available</h1><p>${esc(no)}</p><p><a href="/admin">Back to the dashboard</a></p></div>`, s));
+  if (await USERS.route(req, res, url, s)) return;
 
   if (p === '/admin') {
     if (JOBS && ITEMS) return send(res, 200, adminShell('Dashboard', ITEMS.dashboard(req, s), s));
@@ -306,7 +311,7 @@ async function admin(req, res, url) {
 <div class="card"><b>${c('SELECT COUNT(*) n FROM enquiries')}</b>enquiries in total</div></div>
 ${JOBS ? JOBS.dashCards() : ''}<h2>Latest enquiries</h2>${enqTable(rows)}<p><a href="/admin/enquiries">All enquiries</a> · <a href="/admin/payments">All payments</a></p>`, s));
   }
-  if (p === '/admin/find') return send(res, 200, adminShell('Find', SHELL.findPage(url), s));
+  if (p === '/admin/find') return send(res, 200, adminShell('Find', SHELL.findPage(url, s), s));
   if (p === '/admin/enquiries') {
     const f = url.searchParams.get('status') || '';
     const rows = STATUSES.includes(f) ? db.prepare('SELECT * FROM enquiries WHERE status=? ORDER BY id DESC LIMIT 500').all(f) : db.prepare("SELECT * FROM enquiries WHERE status!='spam' ORDER BY id DESC LIMIT 500").all();
@@ -388,7 +393,8 @@ async function getReviews() {
 }
 
 // ---------- jobs board, customers, settings, Claude connector (staff only) ----------
-const SHELL = require('./shell.js')({ db, esc, E, DRAFT, melb, gmail: () => GMAIL });
+const SHELL = require('./shell.js')({ db, esc, E, DRAFT, melb, gmail: () => GMAIL, blocked: (p, s) => USERS.blocked(p, new URL('http://x' + p), s) });
+const USERS = require('./users.js')({ db, esc, clean, send, readBody, safeEq, csrfOf, adminShell, melb, now, isEmail, OWNERS: ADMINS, avatar: n => SHELL.avatar(n) });
 const JOBS = require('./admin-jobs.js')({ shell: SHELL, db, esc, clean, send, json, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl, sendMail, limited, ipOf, E, assist: () => ASSIST, check: () => CHECK, order: () => ORDER, phone: () => PHONE, items: () => ITEMS, sendTo, inbox: () => INBOX });
 const ASSIST = require('./assistant.js')({ db, esc, clean, json, readBody, limited, ipOf, E, DETAIL, safeEq, csrfOf, adminShell, send, baseUrl, melb, now, jobs: () => JOBS });
 const ORDER = require('./orderlink.js')({ db, esc, clean, send, json, readBody, safeEq, csrfOf, limited, ipOf, baseUrl, sendMail, melb, now, UP_DIR, items: () => ITEMS });
@@ -397,7 +403,7 @@ const GMAIL = require('./gmail.js')({ db, E, SECRET, cookies, setCookie, baseUrl
 const INBOX = require('./inbox.js')({ shell: SHELL, db, esc, clean, melb, now, csrfOf, safeEq, readBody, adminShell, send, json, gmail: GMAIL, items: () => ITEMS, staffEmails: ADMINS });
 const CHECK = require('./artcheck.js')({ db, esc, clean, json, readBody, limited, safeEq, csrfOf, adminShell, send, melb, now, UP_DIR, assist: () => ASSIST, gmail: GMAIL, ipOf, E, stats: () => STATS });
 const PHONE = require('./phone.js')({ db, esc, clean, json, send, readBody, limited, safeEq, csrfOf, adminShell, baseUrl, sendMail, melb, now, E, DETAIL, assist: () => ASSIST, jobs: () => JOBS });
-const ACCOUNT = require('./account.js')({ db, esc, clean, send, readBody, limited, ipOf, baseUrl, melb, now, isEmail, isLocal, E, SECRET, ADMINS, cookies, setCookie, safeEq, sessionOf, sendTo, order: () => ORDER, stats: () => STATS });
+const ACCOUNT = require('./account.js')({ db, esc, clean, send, readBody, limited, ipOf, baseUrl, melb, now, isEmail, isLocal, E, SECRET, ADMINS, cookies, setCookie, safeEq, sessionOf, sendTo, sendMail, limited, startSession, users: () => USERS, order: () => ORDER, stats: () => STATS });
 const STATS = require('./analytics.js')({ db, esc, clean, json, send, readBody, limited, ipOf, adminShell, sessionOf, pageMeta, DETAIL });
 
 // ---------- router ----------

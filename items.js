@@ -153,7 +153,7 @@ ${it.status === 'open' ? `<form method="post" action="${base}/item"><input type=
   function dashboard(req, s, enqHtml) {
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Melbourne' }), wk = new Date(Date.now() + 7 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Australia/Melbourne' });
     const nice = dd => new Date(dd + 'T12:00:00Z').toLocaleDateString('en-AU', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
-    const jobs = db.prepare(JQ + " WHERE j.stage!='paid'").all(), byId = new Map(jobs.map(j => [j.id, j]));
+    const jobs = db.prepare(JQ + " WHERE j.stage!='paid'").all().filter(j => s.can.all || (s.name && j.assigned === s.name)), byId = new Map(jobs.map(j => [j.id, j]));
     const open = db.prepare("SELECT * FROM items WHERE status='open' ORDER BY updated").all().filter(x => byId.has(x.job_id));
     const us = open.filter(x => x.turn === 'us'), cu = open.filter(x => x.turn === 'customer');
     const enq = db.prepare("SELECT * FROM enquiries WHERE status='new' ORDER BY id DESC LIMIT 8").all(), nEnq = db.prepare("SELECT COUNT(*) n FROM enquiries WHERE status='new'").get().n;
@@ -163,7 +163,7 @@ ${it.status === 'open' ? `<form method="post" action="${base}/item"><input type=
     const owed = jobs.filter(j => j.invoice_no).reduce((a, j) => a + (j.invoice_cents || 0), 0);
     const people = [...new Set(jobs.map(j => j.assigned).filter(Boolean))].sort();
     const STAGES = order().STAGES.filter(x => x !== 'paid');
-    const mail = inbox && inbox() ? inbox().dash(s) : null;
+    const mail = s.can.all && inbox && inbox() ? inbox().dash(s) : null;
     const tile = (href, n, label, kind, icon) => `<a class="tile k-${kind}${n ? '' : ' zero'}" href="${href}"><i>${IC[icon]}</i><b>${n}</b><span>${label}</span></a>`;
     const jrow = j => `<a class="jr" data-who="${esc(j.assigned || '')}" href="/admin/job/${j.id}">${AV(j.cname)}<span class="g"><b>${esc(j.title)}</b><span>${esc(j.cname)}</span></span><span class="st ${SL(j.stage)}">${esc(j.stage)}</span><i class="${lateJ(j) ? 'late' : ''}">${j.stage === 'ready' ? 'ready ' + waited(j.ready_at || j.updated) : (lateJ(j) ? 'Overdue, ' : 'Due ') + nice(j.due)}</i></a>`;
     const hello = String(s.email).split('@')[0].split(/[._]/)[0]; const hi = hello.charAt(0).toUpperCase() + hello.slice(1);
@@ -185,20 +185,20 @@ ${it.status === 'open' ? `<form method="post" action="${base}/item"><input type=
 .jr{border-radius:12px;padding:.55rem .5rem;border-bottom:0}.jr .g{flex:1;min-width:150px}.jr .g b,.jr .g span{display:block}.jr span.st{color:var(--sc);font-size:.72rem}.jr span.ava{font-size:.72rem}
 .pipe a{background:var(--sb);border-radius:14px}.pipe a b{color:var(--sc)}.pipe a:hover{background:var(--sb);filter:brightness(.96)}.pipe a.z{background:#F4F6F9}.pipe a.z b{color:#94A3B8}
 .it{border-radius:14px}.none{border-radius:14px}.who button{border-radius:999px}</style>
-<div class="hd"><div><h1>Hello ${esc(hi)}</h1><p>${dateLine}</p></div></div>
-<div class="tiles">${tile('#reply', us.length, 'need our reply', 'reply', 'chat')}${mail ? tile('#mail', mail.n, 'emails to answer', 'mail', 'mail') : ''}${tile('#cust', cu.length, 'waiting on customers', 'cust', 'clock')}${tile('#enq', nEnq, 'new enquiries', 'enq', 'inbox')}${tile('#due', due.length, 'due in 7 days or overdue', due.some(lateJ) ? 'due' : 'soon', 'clock')}${tile('#ready', ready.length, 'ready to collect', 'ready', 'bag')}${tile('/admin/jobs?view=unpaid', owed ? money(owed) : 0, 'invoiced, not yet paid', 'money', 'card')}</div>
+<div class="hd"><div><h1>Hello ${esc(s.name ? String(s.name).split(' ')[0] : hi)}</h1><p>${dateLine}</p></div></div>
+<div class="tiles">${tile('#reply', us.length, 'need our reply', 'reply', 'chat')}${mail ? tile('#mail', mail.n, 'emails to answer', 'mail', 'mail') : ''}${tile('#cust', cu.length, 'waiting on customers', 'cust', 'clock')}${s.can.all ? tile('#enq', nEnq, 'new enquiries', 'enq', 'inbox') : ''}${tile('#due', due.length, 'due in 7 days or overdue', due.some(lateJ) ? 'due' : 'soon', 'clock')}${tile('#ready', ready.length, 'ready to collect', 'ready', 'bag')}${s.can.money ? tile('/admin/jobs?view=unpaid', owed ? money(owed) : 0, 'invoiced, not yet paid', 'money', 'card') : ''}</div>
 ${people.length > 1 ? `<div class="who" id="who"><button type="button" class="on" data-w="">Everyone</button>${people.map(p => `<button type="button" data-w="${esc(p)}">${esc(p)}</button>`).join('')}</div>` : ''}
 <div class="cols"><div>
 <div class="pan k-reply" id="reply"><h2><i>${IC.chat}</i>Needs our reply <em>${us.length}</em></h2><p>The customer, or the job, is waiting on Weis Printing. Longest wait first. Click one to answer it here.</p>${us.map(it => row(it, byId.get(it.job_id), s, 'dash', true)).join('') || '<div class="none">Nothing is waiting on us.</div>'}</div>
 ${mail ? mail.panel : ''}
 <div class="pan k-cust" id="cust"><h2><i>${IC.clock}</i>Waiting on customers <em>${cu.length}</em></h2><p>We asked, they have not answered. Red means three days or more, worth a call.</p>${cu.map(it => row(it, byId.get(it.job_id), s, 'dash', true)).join('') || '<div class="none">Nothing is waiting on a customer.</div>'}</div>
 </div><div>
-<div class="pan k-enq" id="enq"><h2><i>${IC.inbox}</i>New enquiries <em>${nEnq}</em></h2><p>From the website, the help box and the phone. Open one to reply or turn it into a job.</p>${enq.map(e => `<a class="jr" href="/admin/enquiry/${e.id}">${AV(e.name)}<span class="g"><b>${esc(e.name)}</b><span>${esc(e.product || 'General enquiry')}</span></span><i>${melb(e.created)}</i></a>`).join('') || '<div class="none">No new enquiries.</div>'}${nEnq > enq.length ? `<p style="margin:.6rem 0 0"><a href="/admin/enquiries?status=new">See all ${nEnq}</a></p>` : ''}</div>
+${!s.can.all ? '' : `<div class="pan k-enq" id="enq"><h2><i>${IC.inbox}</i>New enquiries <em>${nEnq}</em></h2><p>From the website, the help box and the phone. Open one to reply or turn it into a job.</p>${enq.map(e => `<a class="jr" href="/admin/enquiry/${e.id}">${AV(e.name)}<span class="g"><b>${esc(e.name)}</b><span>${esc(e.product || 'General enquiry')}</span></span><i>${melb(e.created)}</i></a>`).join('') || '<div class="none">No new enquiries.</div>'}${nEnq > enq.length ? `<p style="margin:.6rem 0 0"><a href="/admin/enquiries?status=new">See all ${nEnq}</a></p>` : ''}</div>`}
 <div class="pan k-${due.some(lateJ) ? 'due' : 'soon'}" id="due"><h2><i>${IC.clock}</i>Due soon <em>${due.length}</em></h2><p>Jobs due in the next 7 days, and anything overdue.</p>${due.map(jrow).join('') || '<div class="none">Nothing due this week.</div>'}</div>
 <div class="pan k-ready" id="ready"><h2><i>${IC.bag}</i>Ready to collect <em>${ready.length}</em></h2><p>Printed and waiting for the customer.</p>${ready.map(jrow).join('') || '<div class="none">Nothing waiting to be collected.</div>'}</div>
 </div></div>
 <div class="pan k-money"><h2><i>${IC.board}</i>Where every open job is</h2><p>Click a stage to see its jobs on the board.</p><div class="pipe">${STAGES.map(st => { const n = jobs.filter(j => j.stage === st).length; return `<a class="${SL(st)}${n ? '' : ' z'}" href="/admin/jobs#${SL(st)}"><b>${n}</b><span>${esc(st)}</span></a>`; }).join('')}</div></div>
-${dashCards()}${enqHtml || ''}
+${s.can.money ? dashCards() : ''}${enqHtml || ''}
 <script>(function(){var w=document.getElementById('who');if(w)w.onclick=function(e){var b=e.target.closest('button');if(!b)return;[].forEach.call(w.children,function(x){x.className=x===b?'on':''});var v=b.getAttribute('data-w');[].forEach.call(document.querySelectorAll('[data-who]'),function(x){x.style.display=!v||x.getAttribute('data-who')===v?'':'none'})};
 if(location.hash){var t=document.querySelector(location.hash);if(t&&t.tagName==='DETAILS')t.open=true}})()</script>`;
   }

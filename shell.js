@@ -7,7 +7,7 @@
 'use strict';
 
 module.exports = function (d) {
-  const { db, esc, E, DRAFT, gmail, melb } = d;
+  const { db, esc, E, DRAFT, gmail, melb, blocked } = d;
   const I = p => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const ICON = {
     home: I('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>'), mail: I('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'),
@@ -23,7 +23,7 @@ module.exports = function (d) {
     ['Today', [['/admin', 'Dashboard', 'home'], ['/admin/inbox', 'Emails', 'mail'], ['/admin/enquiries', 'Enquiries', 'inbox']]],
     ['Work', [['/admin/jobs', 'Jobs', 'board'], ['/admin/projects', 'Projects', 'folder'], ['/admin/customers', 'Customers', 'users']]],
     ['Money', [['/admin/payments', 'Payments in', 'card'], ['/admin/bills', 'Bills to pay', 'bill'], ['/admin/reports', 'Reports', 'chart']]],
-    ['Tools', [['/admin/assistant', 'Assistant', 'chat'], ['/admin/check', 'Check artwork', 'check'], ['/admin/phone', 'Phone', 'phone'], ['/admin/analytics', 'Website stats', 'pulse'], ['/admin/settings', 'Settings', 'gear']]],
+    ['Tools', [['/admin/assistant', 'Assistant', 'chat'], ['/admin/check', 'Check artwork', 'check'], ['/admin/phone', 'Phone', 'phone'], ['/admin/analytics', 'Website stats', 'pulse'], ['/admin/users', 'People', 'users'], ['/admin/settings', 'Settings', 'gear']]],
   ];
   // Menu entries for things that are not connected yet stay out of the live menu: the AI pages until the key is set, Emails until an inbox is connected.
   const navOn = h => DRAFT || (h === '/admin/check' || h === '/admin/phone' ? !!E.ANTHROPIC_API_KEY : h === '/admin/inbox' ? gmail().boxes().length > 0 : true);
@@ -76,7 +76,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--tl2);outline-off
  .side{transform:translateX(-100%);transition:transform .2s;width:min(290px,84vw);padding-top:calc(1.1rem + env(safe-area-inset-top,0px))}.side.open{transform:none;box-shadow:0 0 0 100vmax rgba(11,18,32,.5)}
  .topbar{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:40;background:var(--nv);padding:calc(.6rem + env(safe-area-inset-top,0px)) 1rem .6rem}.topbar .brand{padding:0;font-size:1.05rem}.topbar span{color:#B6C2D2;font-size:.85rem;font-weight:600}
  main{margin-left:0;padding:1rem max(1rem,env(safe-area-inset-left,0px)) 6rem}.find kbd{display:none}.find .new span{display:none}.find .new{padding:.7rem}
- .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0 0;z-index:45;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -8px 24px -18px rgba(16,24,40,.4)}
+ .tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;inset:auto 0 0 0;z-index:45;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -8px 24px -18px rgba(16,24,40,.4)}
  .tabbar a,.tabbar button{display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.55rem .2rem .5rem;font-size:.68rem;font-weight:600;color:var(--mt);text-decoration:none;background:none;border:0;border-radius:0}.tabbar a.on{color:var(--tl)}
  table{display:block;overflow-x:auto;white-space:nowrap}table td{white-space:normal;min-width:110px}
  h1{font-size:1.35rem}
@@ -86,26 +86,27 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--tl2);outline-off
     const head = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><link rel="icon" href="/img/favicon-32.png" type="image/png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap"><title>${esc(title)} | Weis Printing admin</title><style>${CSS}</style></head><body>`;
     const brand = '<a class="brand" href="/admin"><img src="/img/favicon-192.png" alt=""><span><b>Weis</b> Printing</span></a>';
     if (!s) return `${head}<div class="plain">${brand.replace('class="brand"', 'class="brand" style="color:#0B1220"')}${body}</div></body></html>`;
-    const n = counts();
-    const nav = NAV.map(([g, list]) => { const on = list.filter(x => navOn(x[0])); return on.length ? `<h4>${g}</h4>` + on.map(([h, l, ic]) => `<a href="${h}">${ICON[ic]}<span>${l}</span>${n[h] ? `<em>${n[h]}</em>` : ''}</a>`).join('') : ''; }).join('');
+    const n = s.can && s.can.all ? counts() : {}, ok = h => navOn(h) && !blocked(h, s);
+    const nav = NAV.map(([g, list]) => { const on = list.filter(x => ok(x[0])); return on.length ? `<h4>${g}</h4>` + on.map(([h, l, ic]) => `<a href="${h}">${ICON[ic]}<span>${l}</span>${n[h] ? `<em>${n[h]}</em>` : ''}</a>`).join('') : ''; }).join('');
     return `${head}<div class="topbar">${brand}<span>${esc(title)}</span></div>
 <aside class="side" id="side">${brand}<nav>${nav}<h4>Website</h4><a href="/" target="_blank">${ICON.globe}<span>View the website</span></a></nav><div class="who">${esc(s.email)}<a href="/admin/logout">Sign out</a></div></aside>
 <main><div class="find"><form action="/admin/find" role="search">${ICON.search}<input name="q" id="findq" autocomplete="off" placeholder="Find a job, customer, enquiry or invoice number" aria-label="Search"><kbd>/</kbd></form><a class="new" href="/admin/job/new">${ICON.plus}<span>New job</span></a></div>${body}</main>
-<nav class="tabbar"><a href="/admin">${ICON.home}Home</a><a href="/admin/jobs">${ICON.board}Jobs</a><a href="/admin/customers">${ICON.users}Customers</a><a href="/admin/assistant">${ICON.chat}Ask</a><button type="button" onclick="document.getElementById('side').classList.toggle('open')">${I('<path d="M4 7h16M4 12h16M4 17h16"/>')}More</button></nav>
+<nav class="tabbar"><a href="/admin">${ICON.home}Home</a><a href="/admin/jobs">${ICON.board}Jobs</a>${ok('/admin/customers') ? `<a href="/admin/customers">${ICON.users}Customers</a>` : ''}${ok('/admin/assistant') ? `<a href="/admin/assistant">${ICON.chat}Ask</a>` : ''}<button type="button" onclick="document.getElementById('side').classList.toggle('open')">${I('<path d="M4 7h16M4 12h16M4 17h16"/>')}More</button></nav>
 <script>(function(){var p=location.pathname,m={'/admin/job':'/admin/jobs','/admin/project':'/admin/projects','/admin/customer':'/admin/customers','/admin/enquiry':'/admin/enquiries','/admin/find':''};for(var k in m)if(p.indexOf(k+'/')===0||p===k)p=m[k];[].forEach.call(document.querySelectorAll('.side nav a,.tabbar a'),function(a){if(a.getAttribute('href')===p)a.classList.add('on')});document.addEventListener('click',function(e){var s=document.getElementById('side');if(s.classList.contains('open')&&!s.contains(e.target)&&!e.target.closest('.tabbar'))s.classList.remove('open')});
 var q=document.getElementById('findq'),u=new URLSearchParams(location.search).get('q');if(q&&u&&location.pathname==='/admin/find')q.value=u;document.addEventListener('keydown',function(e){if(e.key==='/'&&q&&!/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||''))){e.preventDefault();q.focus()}})})()</script></body></html>`;
   }
 
   // ---------- find anything ----------
-  function findPage(url) {
+  function findPage(url, s) {
+    const all = !s || (s.can && s.can.all), mine = s && s.name || '~nobody~';
     const q = String(url.searchParams.get('q') || '').trim().slice(0, 100), like = '%' + q.toLowerCase().replace(/[%_]/g, ' ') + '%';
     if (!q) return '<h1>Find</h1><div class="card">Type a name, a job, a phone number, an email address or an invoice number in the box above.</div>';
-    const all = (sql, ...v) => { try { return db.prepare(sql).all(...v); } catch { return []; } };
+    const rows = (sql, ...v) => { try { return db.prepare(sql).all(...v); } catch { return []; } };
     const num = /^#?\d{1,7}$/.test(q) ? +q.replace('#', '') : 0, ph = q.replace(/\D/g, ''), phLike = ph.length >= 4 ? '%' + ph + '%' : '~none~';
-    const jobs = all("SELECT j.id, j.title, j.stage, j.due, j.invoice_no, c.name cname FROM jobs j JOIN customers c ON c.id=j.customer_id WHERE j.id=? OR lower(j.title) LIKE ? OR lower(j.details) LIKE ? OR lower(j.invoice_no) LIKE ? OR lower(c.name) LIKE ? OR lower(c.org) LIKE ? OR lower(c.email) LIKE ? OR replace(replace(c.phone,' ',''),'-','') LIKE ? ORDER BY j.stage='paid', j.id DESC LIMIT 40", num, like, like, like, like, like, like, phLike);
-    const custs = all("SELECT c.*, (SELECT COUNT(*) FROM jobs j WHERE j.customer_id=c.id) n FROM customers c WHERE lower(c.name) LIKE ? OR lower(c.org) LIKE ? OR lower(c.email) LIKE ? OR replace(replace(c.phone,' ',''),'-','') LIKE ? ORDER BY c.id DESC LIMIT 20", like, like, like, phLike);
-    const enqs = all("SELECT * FROM enquiries WHERE status!='spam' AND (lower(name) LIKE ? OR lower(email) LIKE ? OR lower(product) LIKE ? OR lower(message) LIKE ? OR replace(replace(phone,' ',''),'-','') LIKE ?) ORDER BY id DESC LIMIT 20", like, like, like, like, phLike);
-    const mails = all('SELECT * FROM mail_threads WHERE hidden=0 AND (lower(subject) LIKE ? OR lower(other) LIKE ? OR lower(other_name) LIKE ?) ORDER BY last_at DESC LIMIT 15', like, like, like);
+    const jobs = rows("SELECT j.id, j.title, j.stage, j.due, j.invoice_no, j.assigned, c.name cname FROM jobs j JOIN customers c ON c.id=j.customer_id WHERE j.id=? OR lower(j.title) LIKE ? OR lower(j.details) LIKE ? OR lower(j.invoice_no) LIKE ? OR lower(c.name) LIKE ? OR lower(c.org) LIKE ? OR lower(c.email) LIKE ? OR replace(replace(c.phone,' ',''),'-','') LIKE ? ORDER BY j.stage='paid', j.id DESC LIMIT 40", num, like, like, like, like, like, like, phLike).filter(j => all || j.assigned === mine);
+    const custs = !all ? [] : rows("SELECT c.*, (SELECT COUNT(*) FROM jobs j WHERE j.customer_id=c.id) n FROM customers c WHERE lower(c.name) LIKE ? OR lower(c.org) LIKE ? OR lower(c.email) LIKE ? OR replace(replace(c.phone,' ',''),'-','') LIKE ? ORDER BY c.id DESC LIMIT 20", like, like, like, phLike);
+    const enqs = !all ? [] : rows("SELECT * FROM enquiries WHERE status!='spam' AND (lower(name) LIKE ? OR lower(email) LIKE ? OR lower(product) LIKE ? OR lower(message) LIKE ? OR replace(replace(phone,' ',''),'-','') LIKE ?) ORDER BY id DESC LIMIT 20", like, like, like, like, phLike);
+    const mails = !all ? [] : rows('SELECT * FROM mail_threads WHERE hidden=0 AND (lower(subject) LIKE ? OR lower(other) LIKE ? OR lower(other_name) LIKE ?) ORDER BY last_at DESC LIMIT 15', like, like, like);
     const sec = (label, n, html) => n ? `<div class="card"><h2 style="margin-top:0">${label} <small style="font-weight:500">${n}</small></h2>${html}</div>` : '';
     const total = jobs.length + custs.length + enqs.length + mails.length;
     return `<h1>Results for "${esc(q)}"</h1>${total ? '' : '<div class="card">Nothing matches. Try part of a name, a phone number, or an invoice number.</div>'}

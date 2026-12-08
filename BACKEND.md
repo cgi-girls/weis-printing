@@ -173,3 +173,13 @@ Typed answers are never kept in the stats, only button choices. Counting starts 
 ### The look of the staff side
 
 `shell.js` holds the page frame: the grouped menu with icons and counts, the search box on every page (`/admin/find` searches jobs, customers, enquiries and email conversations; press `/` to jump to it), the New job button, and the shared styles. Colour carries meaning: amber is waiting on us, blue is waiting on the customer, red is late, green is ready. Each job stage has its own colour (`st-*` classes) used on the board, the dashboard and in search results. Menu entries for things that are not connected stay hidden on the live site: Check artwork and Phone until `ANTHROPIC_API_KEY` is set, Emails until an inbox is connected.
+
+### Who can sign in, and what they see
+
+One sign-in page (`/signin`, linked at the bottom of every page of the website) for everybody. Whoever signs in is sent to the right place: staff to the dashboard, everyone else to their own orders.
+
+Staff are the owners (the addresses in `ADMIN_EMAILS`, always full access) plus the people added at `/admin/users` (menu: People), each with a level: Admin (everything, including People and Settings), Manager (all jobs plus the money pages; not People or Settings), Staff, all jobs (every job, customer, enquiry and email; no payments, bills, reports, website stats, assistant or totals, though a single job still shows its quote and invoice), and Staff, own jobs only (just the jobs "Looked after by" their name, including ones they create). Staff sign in with Google or an emailed sign-in link (staff get the link only, never the 6-digit code). Changing a level, switching someone off or removing them applies from their next click. Code: `users.js`; the rules are in `blocked()`.
+
+Customers sign in with an emailed link or code, or Google. They see their current and past orders, the artwork held for each, and can press "Order this again" on a finished order, which makes a new job at the enquiry stage and emails staff; nothing is priced or printed automatically. The customer side is on unless "Let customers sign in" is unticked in Settings.
+
+A browser that has ever signed in as staff carries a marker (`wp_ns`) and is left out of the website stats from then on, signed in or not.
