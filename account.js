@@ -14,6 +14,7 @@ const crypto = require('node:crypto');
 module.exports = function (d) {
   const { db, esc, clean, send, readBody, limited, ipOf, baseUrl, melb, now, isEmail, isLocal, E, SECRET, ADMINS, cookies, setCookie, safeEq, sessionOf, sendTo, order, stats } = d;
   db.exec('CREATE TABLE IF NOT EXISTS signin_links(hash TEXT PRIMARY KEY, email TEXT NOT NULL, created TEXT NOT NULL, expires INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0)');
+  ['code TEXT', 'tries INTEGER NOT NULL DEFAULT 0'].forEach(c => { if (!db.prepare('PRAGMA table_info(signin_links)').all().some(x => x.name === c.split(' ')[0])) db.exec('ALTER TABLE signin_links ADD COLUMN ' + c); });
   const getSet = k => { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); return r ? r.v : ''; };
   const on = () => !!SECRET && getSet('account_on') === '1';
   const DAYS = 30, LINK_MIN = 30;
@@ -52,19 +53,37 @@ ${google ? `<div class="or">or</div><a class="btn gbtn" href="/admin/login${dev(
     const email = clean(f.get('email'), 200).toLowerCase();
     if (!isEmail(email)) return signinPage(req, res, '<div class="card note"><b>That does not look like an email address.</b> Please check it and try again.</div>');
     const tooMany = limited('sgn:' + ipOf(req), 6, 10 * 60e3) || limited('sgn:' + email, 3, 60 * 60e3);
-    let devLink = '';
+    let devLink = '', devCode = '';
     if (!tooMany && hasOrders(email)) {
       const tok = crypto.randomBytes(32).toString('hex');
       db.prepare('DELETE FROM signin_links WHERE expires<?').run(Date.now() - 864e5);
-      db.prepare('INSERT INTO signin_links(hash,email,created,expires) VALUES(?,?,?,?)').run(sha(tok), email, now(), Date.now() + LINK_MIN * 60e3);
+      const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+      db.prepare('UPDATE signin_links SET used=1 WHERE email=? AND used=0').run(email);          // only the newest link and code work
+      db.prepare('INSERT INTO signin_links(hash,email,created,expires,code) VALUES(?,?,?,?,?)').run(sha(tok), email, now(), Date.now() + LINK_MIN * 60e3, sha(email + ':' + code));
       const link = `${baseUrl(req)}/signin/link/${tok}`;
-      const sent = await sendTo(email, 'Your Weis Printing sign-in link', `Hello,\n\nHere is your link to sign in and see your orders with Weis Printing:\n${link}\n\nIt works once, for the next ${LINK_MIN} minutes. If you did not ask for it, you can ignore this email.\n\nWeis Printing\n296 Orrong Road, Caulfield North\n0414 332 990`);
-      if (!sent && dev(req)) devLink = link;
+      const sent = await sendTo(email, 'Your Weis Printing sign-in link', `Hello,\n\nHere is your link to sign in and see your orders with Weis Printing:\n${link}\n\nOr type this code on the sign-in page: ${code}\n\nThe link and the code work once, for the next ${LINK_MIN} minutes. If you did not ask for it, you can ignore this email.\n\nWeis Printing\n296 Orrong Road, Caulfield North\n0414 332 990`);
+      if (!sent && dev(req)) { devLink = link; devCode = code; }
     }
     // The same answer whether or not the address is on file, so nobody can use this to find out who our customers are.
-    page(res, 200, 'Check your email', `${CSS}<div class="card ok"><h1>Check your email</h1><p>If <b>${esc(email)}</b> is the address we have for your orders, a sign-in link is on its way. It works for ${LINK_MIN} minutes.</p>
+    page(res, 200, 'Check your email', `${CSS}<div class="card ok"><h1>Check your email</h1><p>If <b>${esc(email)}</b> is the address we have for your orders, a sign-in link and a 6-digit code are on their way. They work for ${LINK_MIN} minutes.</p>
+${codeForm(email, '')}
 <p class="mt">Nothing after a few minutes? Look in your junk folder, or you may have given us a different address. Call Weis Printing on <a href="tel:+61414332990">0414 332 990</a> and we will sort it out.</p>
-${devLink ? `<p class="mt">Local preview only (no email is set up here): <a href="${esc(devLink)}">open the sign-in link</a></p>` : ''}<p style="margin:1rem 0 0"><a href="/signin">Use a different address</a></p></div>`);
+${devLink ? `<p class="mt">Local preview only (no email is set up here): <a href="${esc(devLink)}">open the sign-in link</a>, or use code ${devCode}</p>` : ''}<p style="margin:1rem 0 0"><a href="/signin">Use a different address</a></p></div>`);
+  }
+
+  const codeForm = (email, msg) => `<form method="post" action="/signin/code" style="margin:1rem 0"><input type="hidden" name="email" value="${esc(email)}"><label for="cd">Have the code? Type it here</label><div style="display:flex;gap:.5rem"><input type="text" id="cd" name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" required placeholder="6 digits" style="letter-spacing:.2em;font-size:1.1rem"><button>Sign in</button></div>${msg ? `<p style="color:#B91C1C;font-weight:600;margin:.5rem 0 0">${msg}</p>` : ''}</form>`;
+  async function useCode(req, res) {
+    if (!on()) return go(res, '/signin');
+    let f; try { f = new URLSearchParams((await readBody(req, 4096)).toString()); } catch { return go(res, '/signin'); }
+    const email = clean(f.get('email'), 200).toLowerCase(), code = String(f.get('code') || '').replace(/\D/g, '');
+    const again = msg => page(res, 200, 'Check your email', `${CSS}<div class="card"><h1>Type your code</h1><p class="mt">Sent to ${esc(email)}.</p>${codeForm(email, msg)}<p style="margin:1rem 0 0"><a href="/signin">Send me a new one</a></p></div>`);
+    if (!isEmail(email)) return go(res, '/signin');
+    if (limited('sgc:' + ipOf(req), 20, 10 * 60e3)) return send(res, 429, 'Too many tries', { 'Content-Type': 'text/plain' });
+    const r = db.prepare('SELECT * FROM signin_links WHERE email=? AND used=0 AND expires>? ORDER BY expires DESC LIMIT 1').get(email, Date.now());
+    if (!r || !r.code || r.tries >= 5) return again('That code has expired. Please ask for a new one.');
+    if (code.length !== 6 || !safeEq(sha(email + ':' + code), r.code)) { db.prepare('UPDATE signin_links SET tries=tries+1 WHERE hash=?').run(r.hash); return again('That code is not right. Please check it and try again.'); }
+    if (!db.prepare('UPDATE signin_links SET used=1 WHERE hash=? AND used=0').run(r.hash).changes) return again('That code has expired. Please ask for a new one.');
+    startCustomer(req, res, email); go(res, '/account');
   }
 
   async function useLink(req, res, tok) {
@@ -104,6 +123,7 @@ ${rows.length ? `${cur.length ? `<h2 style="margin:1.2rem 0 0">Current orders</h
       if (custOf(req)) return go(res, '/account');
       return signinPage(req, res);
     }
+    if (p === '/signin/code' && req.method === 'POST') return useCode(req, res);
     let m = p.match(/^\/signin\/link\/([a-f0-9]{64})$/);
     if (m) return useLink(req, res, m[1]);
     if (p === '/account/signout' && req.method === 'POST') { setCookie(res, req, 'wp_c', '', 0); return go(res, '/'); }

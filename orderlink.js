@@ -9,7 +9,7 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 
 module.exports = function (d) {
-  const { db, esc, clean, send, json, readBody, safeEq, csrfOf, limited, ipOf, baseUrl, sendMail, melb, now, UP_DIR } = d;
+  const { db, esc, clean, send, json, readBody, safeEq, csrfOf, limited, ipOf, baseUrl, sendMail, melb, now, UP_DIR, items } = d;
   const addCol = (t, name, type) => { if (!db.prepare(`PRAGMA table_info(${t})`).all().some(x => x.name === name)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${name} ${type}`); };
   addCol('jobs', 'share_token', 'TEXT'); addCol('uploads', 'job_id', 'INTEGER');
   const STAGES = ['enquiry', 'quote sent', 'approved', 'artwork', 'proof sent', 'printing', 'ready', 'collected', 'paid'];
@@ -54,7 +54,7 @@ hr{border:0;border-top:1px solid #E2E8F0;margin:1.1rem 0}</style></head><body><d
       'Your order is being printed.', j.handover === 'delivery' ? 'Your order is ready and we will be in touch about delivery.' : 'Your order is ready to collect from 296 Orrong Road, Caulfield North. Monday to Thursday 9am to 5pm, Friday 9am to 3pm.', 'Thank you for your order.'];
     const steps = `<ul class="steps">${STEPS.map((s, k) => `<li class="${k < cur ? 'done' : k === cur ? 'on' : ''}">${s[0]}${k === cur ? `<small>${esc(hint[k])}</small>` : ''}</li>`).join('')}</ul>`;
     const done = url.searchParams.get('done');
-    const banner = done === 'approved' ? '<div class="card ok"><b>Thank you. Your approval has been sent to Weis Printing.</b></div>' : done === 'changes' ? '<div class="card ok"><b>Thank you. Your changes have been sent to Weis Printing.</b> We will send a new proof.</div>' : done === 'stale' ? '<div class="card note"><b>A newer proof has been added.</b> Please check the one below.</div>' : done === 'missing' ? '<div class="card note"><b>Nothing was sent.</b> Please tick the box and type your name to approve, or describe the changes you need.</div>' : '';
+    const banner = done === 'approved' ? '<div class="card ok"><b>Thank you. Your approval has been sent to Weis Printing.</b></div>' : done === 'changes' ? '<div class="card ok"><b>Thank you. Your changes have been sent to Weis Printing.</b> We will send a new proof.</div>' : done === 'stale' ? '<div class="card note"><b>A newer proof has been added.</b> Please check the one below.</div>' : done === 'sent' ? '<div class="card ok"><b>Thank you. Your message has been sent to Weis Printing.</b> We will reply on this page.</div>' : done === 'missing' ? '<div class="card note"><b>Nothing was sent.</b> Please tick the box and type your name to approve, or describe the changes you need.</div>' : '';
     let proof = '';
     if (a) {
       const u = fileOf(j, a), img = a.has ? `${base}/art/${a.id}.jpg` : (u && u.ext !== 'pdf' ? `${base}/file/${a.id}` : '');
@@ -71,7 +71,7 @@ ${canAct ? `<hr><p style="margin:0 0 .4rem"><b>Please check it carefully.</b> Re
 <label>Something needs changing? Tell us exactly what, and where.<textarea name="text" maxlength="3000" required placeholder="e.g. The time should be 6:30pm, not 6:00pm."></textarea></label><p style="margin:.6rem 0 0"><button class="ghost">Send changes</button></p></form>` : ''}</div>`;
     }
     const pay = j.invoice_no && (j.stage === 'ready' || j.stage === 'collected') ? `<div class="card"><h2>Invoice ${esc(j.invoice_no)}</h2><p style="margin:.2rem 0 .7rem">You can pay this invoice online by card.</p><a class="btn" href="/pay?invoice=${encodeURIComponent(j.invoice_no)}${j.invoice_cents != null ? '&amount=' + (j.invoice_cents / 100).toFixed(2) : ''}">Pay online</a></div>` : '';
-    send(res, 200, shell('Your order', `${top || ''}${banner}<div class="card"><div class="mt">Your order with Weis Printing</div><h1>${esc(j.title)}</h1><div class="mt">For ${esc(j.cname)}</div>${steps}</div>${proof}${pay}`), HEAD);
+    send(res, 200, shell('Your order', `${top || ''}${banner}<div class="card"><div class="mt">Your order with Weis Printing</div><h1>${esc(j.title)}</h1><div class="mt">For ${esc(j.cname)}</div>${steps}</div>${proof}${items().customerHtml(j, base)}${pay}`), HEAD);
   }
 
   const gone = res => send(res, 404, shell('Not found', '<div class="card"><h1>This link is not active</h1><p>It may have been switched off, or the address may be incomplete. Please call Weis Printing and we will help.</p></div>'), HEAD);
@@ -84,7 +84,7 @@ ${canAct ? `<hr><p style="margin:0 0 .4rem"><b>Please check it carefully.</b> Re
   // One order, for whoever is allowed to see it: the private link above, or the signed-in customer (account.js).
   const jobFor = (id, email) => db.prepare("SELECT j.*, c.name cname, c.email cemail FROM jobs j JOIN customers c ON c.id=j.customer_id WHERE j.id=? AND c.email!='' AND lower(c.email)=?").get(id, String(email).toLowerCase());
   async function serve(req, res, url, j, sub, base, top) {
-    const m = /^(?:()|(proof|art\/(\d+)\.jpg|file\/(\d+)))$/.exec(sub);
+    const m = /^(?:()|(proof|item|art\/(\d+)\.jpg|file\/(\d+)))$/.exec(sub);
     if (!m) return gone(res);
     if (!m[2]) return page(req, res, url, j, base, top);
     const all = arts(j.id), last = all[all.length - 1];
@@ -104,6 +104,7 @@ ${canAct ? `<hr><p style="margin:0 0 .4rem"><b>Please check it carefully.</b> Re
     const back = why => { res.writeHead(303, Object.assign({ Location: `${base}?done=${why}` }, HEAD)); res.end(); };
     if (limited('ordpost:' + ipOf(req), 10, 10 * 60e3)) return send(res, 429, shell('Slow down', '<div class="card">That is a lot of messages. Please call Weis Printing on 0414 332 990.</div>'), HEAD);
     let f; try { f = new URLSearchParams((await readBody(req, 16 * 1024)).toString()); } catch { return back('missing'); }
+    if (m[2] === 'item') return back(items().customerPost(req, j, f) + '#questions');
     if (!last || +f.get('art') !== last.id) return back('stale');
     if (last.who === 'customer' || last.approved || STAGES.indexOf(j.stage) > 4) return back('stale');
     const n = all.length, link = `${baseUrl(req)}/admin/job/${j.id}`;
@@ -111,14 +112,14 @@ ${canAct ? `<hr><p style="margin:0 0 .4rem"><b>Please check it carefully.</b> Re
       const name = clean(f.get('name'), 120);
       if (f.get('ok') !== '1' || !name) return back('missing');
       db.prepare('UPDATE artwork SET approved=CASE WHEN id=? THEN 1 ELSE 0 END WHERE job_id=?').run(last.id, j.id);
-      log(j.id, 'customer, online', `Customer approved artwork version ${n} on their order page. Name typed: ${name}`);
+      log(j.id, 'customer, online', `Customer approved artwork version ${n} on their order page. Name typed: ${name}`); items().approved(j.id);
       sendMail(`Proof approved: ${j.title}`, `${j.cname} approved artwork version ${n} for "${j.title}" on their order page.\nName typed: ${name}\n\nOpen the job: ${link}`).catch(() => {});
       return back('approved');
     }
     if (f.get('action') === 'changes') {
       const text = clean(f.get('text'), 3000);
       if (!text) return back('missing');
-      log(j.id, 'customer, online', `Customer asked for changes to artwork version ${n}: ${text}`);
+      log(j.id, 'customer, online', `Customer asked for changes to artwork version ${n}: ${text}`); items().changes(j.id, n, text, j.cname);
       sendMail(`Changes requested: ${j.title}`, `${j.cname} asked for changes to artwork version ${n} for "${j.title}":\n\n${text}\n\nOpen the job: ${link}`).catch(() => {});
       return back('changes');
     }
@@ -149,7 +150,8 @@ ${canAct ? `<hr><p style="margin:0 0 .4rem"><b>Please check it carefully.</b> Re
     fs.writeFileSync(path.join(UP_DIR, token), buf, { mode: 0o600 });
     const up = db.prepare('INSERT INTO uploads(token,created,name,ext,size,ip,job_id) VALUES(?,?,?,?,?,?,?)').run(token, now(), name, ext, buf.length, 'staff', id);
     db.prepare('INSERT INTO artwork(job_id,at,who,note,link,preview) VALUES(?,?,?,?,?,?)').run(id, now(), s.email, clean(note, 1000) || 'Proof: ' + name, `${baseUrl(req)}/admin/file/${Number(up.lastInsertRowid)}`, '');
-    log(id, s.email, 'Proof uploaded as artwork version ' + db.prepare('SELECT COUNT(*) n FROM artwork WHERE job_id=?').get(id).n + ': ' + name);
+    const ver = db.prepare('SELECT COUNT(*) n FROM artwork WHERE job_id=?').get(id).n;
+    log(id, s.email, 'Proof uploaded as artwork version ' + ver + ': ' + name); items().proofUploaded(id, ver, clean(note, 1000));
     json(res, 200, { ok: true }); return true;
   }
 
@@ -168,5 +170,11 @@ ${link ? `<div class="row"><input id="cl-url" readonly value="${esc(link)}" styl
 var go=document.getElementById('pf-go'),m=document.getElementById('pf-msg');go.onclick=function(){var f=document.getElementById('pf-file').files[0];if(!f){m.style.color='#991B1B';m.textContent='Choose a file first.';return}if(f.size>25*1024*1024){m.style.color='#991B1B';m.textContent='That file is larger than 25 MB.';return}
 go.disabled=true;m.style.color='#64748b';m.textContent='Uploading...';fetch('/admin/job/${j.id}/proof',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-CSRF':${JSON.stringify(csrfOf(s))},'X-File-Name':encodeURIComponent(f.name),'X-Note':encodeURIComponent(document.getElementById('pf-note').value)},body:f}).then(function(r){return r.json().then(function(x){if(!r.ok)throw new Error(x.error||'That did not work.');location.reload()})}).catch(function(e){go.disabled=false;m.style.color='#991B1B';m.textContent=(e&&e.message&&e.message!=='Failed to fetch')?e.message:'Could not reach the server. Try again.'})}})()</script></div>`;
   }
-  return { publicRoute, adminRoute, card, serve, jobFor, shell, arts, STAGES, STEPS, HEAD };
+  // The customer's private link for a job, made if it does not exist yet (used when staff email the customer).
+  function linkFor(j, base, who) {
+    let t = j.share_token;
+    if (!t) { t = crypto.randomBytes(16).toString('hex'); db.prepare('UPDATE jobs SET share_token=? WHERE id=?').run(t, j.id); log(j.id, who, 'Customer link created'); }
+    return `${base}/order/${t}`;
+  }
+  return { linkFor, publicRoute, adminRoute, card, serve, jobFor, shell, arts, STAGES, STEPS, HEAD };
 };

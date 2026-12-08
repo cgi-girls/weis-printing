@@ -155,3 +155,13 @@ Typed answers are never kept in the stats, only button choices. Counting starts 
 - Off until "Let customers sign in on the website" is ticked in Settings. While off there is no "Sign in" link on the site, no sign-in emails are sent, and `/signin` shows only the staff button.
 - The sign-in link is the only email sent to a customer, only when they ask, and only to an address already on a customer record. The page gives the same answer whether or not the address is known. Limits: 3 links per address per hour, 6 requests per visitor per 10 minutes.
 - Private order links (`/order/<token>`) keep working with no sign-in.
+
+## Open items: what a job is waiting on, and whose turn it is (items.js)
+
+- An item is one specific thing inside a job: a question, a missing detail, a change request, a proof to approve. It is always either "waiting on customer" or "needs our reply" until it is closed.
+- Staff add and answer items on the job page ("Open items" card) and straight from the dashboard. Three kinds when adding: ask the customer (they see it), something we need to do, staff-only note.
+- The customer sees their items on the order page ("Questions and messages"), answers there, and can ask something new. Their answer passes the item back to us, is written to the job history and emailed to staff.
+- Proofs drive items automatically: a new proof opens "Proof version N to approve" (waiting on customer); asking for changes opens "Changes to proof version N" (with us); approving closes them.
+- The jobs board shows a badge on each job card. The dashboard (`/admin`) is built around this: tiles, "Needs our reply", "Waiting on customers" (red at three days), new enquiries, due soon, ready to collect, and a count per stage. Filter buttons show one staff member's jobs.
+- "Email this to the customer" on an item, and "Email the customer now: it is ready" on a ready job, each send one email when a staff member presses the button. Replies go to the shop inbox. Nothing is sent without that press.
+- The sign-in email also carries a 6-digit code that can be typed on the sign-in page (5 tries, 30 minutes, newest code only).

@@ -152,11 +152,12 @@ async function sendMail(subject, text, replyTo) {
   } catch (e) { console.error('[mail failed]', e.message); return false; }
 }
 // One email to one person who asked for it (the customer sign-in link). Never used for anything unprompted.
-async function sendTo(to, subject, text) {
+async function sendTo(to, subject, text, replyTo) {
+  replyTo = replyTo || (E.NOTIFY_EMAILS || '').split(',')[0].trim() || undefined;      // replies come back to the shop inbox
   if (!E.RESEND_API_KEY || !E.MAIL_FROM || !isEmail(to)) { console.log('[mail not configured] ' + subject); return false; }
   try {
     const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + E.RESEND_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: E.MAIL_FROM, to: [to], subject: String(subject).replace(/[\r\n]+/g, ' ').slice(0, 200), text }) });
+      body: JSON.stringify({ from: E.MAIL_FROM, to: [to], subject: String(subject).replace(/[\r\n]+/g, ' ').slice(0, 200), text, reply_to: replyTo }) });
     if (!r.ok) console.error('[mail failed]', r.status, await r.text());
     return r.ok;
   } catch (e) { console.error('[mail failed]', e.message); return false; }
@@ -332,6 +333,7 @@ async function admin(req, res, url) {
   if (!s) { res.writeHead(302, { Location: '/signin' }); return res.end(); }
 
   if (p === '/admin') {
+    if (JOBS && ITEMS) return send(res, 200, adminShell('Dashboard', ITEMS.dashboard(req, s), s));
     const c = q => db.prepare(q).get().n;
     const week = new Date(Date.now() - 7 * 864e5).toISOString();
     const paid = db.prepare("SELECT COALESCE(SUM(amount_cents),0) n FROM payments WHERE status='paid' AND paid_at>?").get(week).n;
@@ -423,9 +425,10 @@ async function getReviews() {
 }
 
 // ---------- jobs board, customers, settings, Claude connector (staff only) ----------
-const JOBS = require('./admin-jobs.js')({ db, esc, clean, send, json, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl, sendMail, limited, ipOf, E, assist: () => ASSIST, check: () => CHECK, order: () => ORDER, phone: () => PHONE });
+const JOBS = require('./admin-jobs.js')({ db, esc, clean, send, json, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl, sendMail, limited, ipOf, E, assist: () => ASSIST, check: () => CHECK, order: () => ORDER, phone: () => PHONE, items: () => ITEMS, sendTo });
 const ASSIST = require('./assistant.js')({ db, esc, clean, json, readBody, limited, ipOf, E, DETAIL, safeEq, csrfOf, adminShell, send, baseUrl, melb, now, jobs: () => JOBS });
-const ORDER = require('./orderlink.js')({ db, esc, clean, send, json, readBody, safeEq, csrfOf, limited, ipOf, baseUrl, sendMail, melb, now, UP_DIR });
+const ORDER = require('./orderlink.js')({ db, esc, clean, send, json, readBody, safeEq, csrfOf, limited, ipOf, baseUrl, sendMail, melb, now, UP_DIR, items: () => ITEMS });
+const ITEMS = require('./items.js')({ db, esc, clean, melb, now, sendMail, sendTo, baseUrl, isEmail, csrfOf, money, order: () => ORDER, dashCards: () => JOBS.dashCards() });
 const GMAIL = require('./gmail.js')({ db, E, SECRET, cookies, setCookie, baseUrl, safeEq, csrfOf, adminShell, send, esc, clean, readBody });
 const CHECK = require('./artcheck.js')({ db, esc, clean, json, readBody, limited, safeEq, csrfOf, adminShell, send, melb, now, UP_DIR, assist: () => ASSIST, gmail: GMAIL, ipOf, E, stats: () => STATS });
 const PHONE = require('./phone.js')({ db, esc, clean, json, send, readBody, limited, safeEq, csrfOf, adminShell, baseUrl, sendMail, melb, now, E, DETAIL, assist: () => ASSIST, jobs: () => JOBS });

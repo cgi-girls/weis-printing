@@ -42,7 +42,7 @@ CREATE INDEX IF NOT EXISTS jobs_customer ON jobs(customer_id);
 CREATE INDEX IF NOT EXISTS artwork_job ON artwork(job_id);
 `);
   const addCol = (name, type) => { if (!db.prepare('PRAGMA table_info(jobs)').all().some(x => x.name === name)) db.exec(`ALTER TABLE jobs ADD COLUMN ${name} ${type}`); };
-  addCol('assigned', "TEXT DEFAULT ''"); addCol('project_id', 'INTEGER'); addCol('invoiced_at', 'TEXT');
+  addCol('assigned', "TEXT DEFAULT ''"); addCol('project_id', 'INTEGER'); addCol('invoiced_at', 'TEXT'); addCol('ready_mailed_at', 'TEXT');
   db.exec("UPDATE jobs SET invoiced_at=updated WHERE invoice_no!='' AND invoiced_at IS NULL");
 
   const getSet = (k, d = '') => { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); return r ? r.v : d; };
@@ -89,6 +89,11 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
 .av small{color:#64748b;display:block;margin:.2rem 0}.av form{margin-top:.4rem}.av button{padding:.3rem .7rem;font-size:.78rem}
 .conn{display:grid;grid-template-columns:auto 1fr;gap:.5rem 1rem;align-items:start;font-size:.9rem}.dot{display:inline-block;padding:.05rem .6rem;border-radius:20px;font-size:.72rem;font-weight:700;background:#E9EEF2;white-space:nowrap}.dot.on{background:#A7F3D0}.dot.off{background:#FDE68A}</style>`;
 
+  // The message a customer gets when their job is ready (the one-click email, and the ready-to-send draft).
+  function readyText(j, base) {
+    const first = String(j.cname).trim().split(/\s+/)[0], amt = j.invoice_cents != null ? ' for ' + money(j.invoice_cents) : '';
+    return `Hi ${first},\n\nYour order (${j.title}) is ready${j.handover === 'delivery' ? ' and we will be in touch about delivery' : ' to collect from Weis Printing, 296 Orrong Road, Caulfield North. We are open Monday to Thursday 9am to 5pm and Friday 9am to 3pm'}.${j.invoice_no ? `\n\nInvoice ${j.invoice_no}${amt} can be paid online here:\n${payLink(base, j)}` : ''}\n\nIf you have any questions, call us on 0414 332 990.\n\nThank you,\nWeis Printing`;
+  }
   function findOrMakeCustomer(f) {
     const name = clean(f.get('cname'), 120), email = clean(f.get('cemail'), 200).toLowerCase(), phone = clean(f.get('cphone'), 40), org = clean(f.get('corg'), 120);
     let row = +f.get('customer_id') ? db.prepare('SELECT * FROM customers WHERE id=?').get(+f.get('customer_id')) : null;
@@ -99,8 +104,8 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
     return db.prepare('INSERT INTO customers(created,name,org,email,phone) VALUES(?,?,?,?,?)').run(now(), name, org, email, phone).lastInsertRowid;
   }
 
-  function jobCard(j) {
-    return `<a class="jc${late(j) ? ' late' : ''}" href="/admin/job/${j.id}">${j.assigned ? `<i>${esc(j.assigned)}</i>` : ''}<b>${esc(j.title)}</b><span>${esc(j.cname)}${j.corg && j.corg !== j.cname ? ' · ' + esc(j.corg) : ''}</span>${j.pname ? `<span style="color:#0F766E">${esc(j.pname)}</span>` : ''}${j.due ? `<small>${late(j) ? 'Overdue: was due ' : 'Due '}${niceDate(j.due)}</small>` : ''}${needsInvoice(j) ? '<em>Invoice not sent</em>' : ''}</a>`;
+  function jobCard(j, sum) {
+    return `<a class="jc${late(j) ? ' late' : ''}" href="/admin/job/${j.id}">${j.assigned ? `<i>${esc(j.assigned)}</i>` : ''}<b>${esc(j.title)}</b><span>${esc(j.cname)}${j.corg && j.corg !== j.cname ? ' · ' + esc(j.corg) : ''}</span>${j.pname ? `<span style="color:#0F766E">${esc(j.pname)}</span>` : ''}${j.due ? `<small>${late(j) ? 'Overdue: was due ' : 'Due '}${niceDate(j.due)}</small>` : ''}${needsInvoice(j) ? '<em>Invoice not sent</em>' : ''}${sum ? c.items().badge(sum.get(j.id)) : ''}</a>`;
   }
   const JOBQ = 'SELECT j.*, c.name cname, c.org corg, c.email cemail, c.phone cphone, p.name pname FROM jobs j JOIN customers c ON c.id=j.customer_id LEFT JOIN projects p ON p.id=j.project_id';
   const openJobs = () => db.prepare(JOBQ + " WHERE j.stage!='paid' ORDER BY CASE WHEN j.due='' THEN 1 ELSE 0 END, j.due, j.id").all();
@@ -192,7 +197,8 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
         const owed = open.filter(unpaid).sort((a, b) => String(a.ready_at || a.updated).localeCompare(String(b.ready_at || b.updated)));
         page(res, 'Jobs', head + `<p>Invoiced and not yet paid: <b>${money(owed.reduce((a, j) => a + (j.invoice_cents || 0), 0))}</b> across ${owed.length} job${owed.length === 1 ? '' : 's'}. Oldest first. Open a job for a ready-to-send reminder.</p>` + jobTable(owed, '<th>Waiting</th>', j => { const d = daysSince(j.ready_at); return `<td>${d == null ? '' : d + ' day' + (d === 1 ? '' : 's') + ' since ready'}</td>`; }), s); return true;
       }
-      const board = `<div class="board">${STAGES.filter(x => x !== 'paid').map(st => { const list = open.filter(j => j.stage === st); return `<div class="col${list.length ? "" : " empty"}"><h3>${esc(st)} <span>${list.length}</span></h3>${list.map(jobCard).join('') || `<p>${esc(STAGE_HELP[st])}</p>`}</div>`; }).join('')}</div>`;
+      const sum = c.items().summary();
+      const board = `${c.items().CSS}<div class="board">${STAGES.filter(x => x !== 'paid').map(st => { const list = open.filter(j => j.stage === st); return `<div class="col${list.length ? "" : " empty"}"><h3>${esc(st)} <span>${list.length}</span></h3>${list.map(j => jobCard(j, sum)).join('') || `<p>${esc(STAGE_HELP[st])}</p>`}</div>`; }).join('')}</div>`;
       page(res, 'Jobs', head + board, s); return true;
     }
 
@@ -235,6 +241,13 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
       if (!j) { page(res, 'Not found', '<div class="card">No such job.</div>', s, 404); return true; }
       if (f) {
         const a = f.get('action');
+        if (a && a.startsWith('item_')) { redirect(res, await c.items().staffPost(j, f, s, req)); return true; }
+        if (a === 'sendready' && j.stage === 'ready' && isEmail(j.cemail)) {     // one click: tell the customer it is ready
+          const ok = await c.sendTo(j.cemail, 'Your Weis Printing order is ready', readyText(j, baseUrl(req)));
+          if (ok) db.prepare('UPDATE jobs SET ready_mailed_at=? WHERE id=?').run(now(), id);
+          log(id, s.email, ok ? 'Ready email sent to ' + j.cemail : 'Could not send the ready email (email is not set up)');
+          redirect(res, '/admin/job/' + id); return true;
+        }
         if (a === 'stage' && STAGES.includes(f.get('stage')) && f.get('stage') !== j.stage) {
           const st = f.get('stage');
           db.prepare('UPDATE jobs SET stage=?, updated=?, ready_at=COALESCE(ready_at,?), paid_at=? WHERE id=?').run(st, now(), st === 'ready' ? now() : null, st === 'paid' ? now() : j.paid_at, id);
@@ -258,7 +271,7 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
           if (okPrev || okLink || clean(f.get('anote'), 1000)) {
             db.prepare('INSERT INTO artwork(job_id,at,who,note,link,preview) VALUES(?,?,?,?,?,?)').run(id, now(), s.email, clean(f.get('anote'), 1000), okLink, okPrev);
             const n = db.prepare('SELECT COUNT(*) n FROM artwork WHERE job_id=?').get(id).n;
-            log(id, s.email, 'Artwork version ' + n + ' added');
+            log(id, s.email, 'Artwork version ' + n + ' added'); c.items().proofUploaded(id, n, clean(f.get('anote'), 1000));
             db.prepare('UPDATE jobs SET updated=? WHERE id=?').run(now(), id);
           }
         } else if (a === 'approve') {
@@ -266,7 +279,7 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
           if (db.prepare('SELECT id FROM artwork WHERE id=? AND job_id=?').get(aid, id)) {
             db.prepare('UPDATE artwork SET approved=CASE WHEN id=? THEN 1 ELSE 0 END WHERE job_id=?').run(aid, id);
             const n = db.prepare('SELECT COUNT(*) n FROM artwork WHERE job_id=? AND id<=?').get(id, aid).n;
-            log(id, s.email, 'Customer approved artwork version ' + n);
+            log(id, s.email, 'Customer approved artwork version ' + n); c.items().approved(id);
           }
         }
         redirect(res, '/admin/job/' + id); return true;
@@ -278,14 +291,15 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
 <form method="post">${csrf}<input type="hidden" name="action" value="repeat"><button class="ghost" title="Start a new job for the same customer with the same details">Repeat this job</button></form></div>`;
       let alert = '';
       const first = String(j.cname).trim().split(/\s+/)[0];
-      if (needsInvoice(j)) alert = `<div class="card warn"><b>This job is printed but no invoice has been recorded.</b><br>Send the invoice now, then enter its number and amount below. The customer can then pay online straight away.</div>`;
+      const sendReady = j.stage === 'ready' && isEmail(j.cemail) ? `<form method="post" class="row" style="margin-top:.7rem">${csrf}<input type="hidden" name="action" value="sendready"><button>${j.ready_mailed_at ? 'Send the ready email again' : 'Email the customer now: it is ready'}</button><span style="font-size:.84rem;color:#64748b">${j.ready_mailed_at ? 'Sent ' + melb(j.ready_mailed_at) + ' to ' + esc(j.cemail) : 'One click sends the message below to ' + esc(j.cemail)}</span></form>` : '';
+      if (needsInvoice(j)) alert = `<div class="card warn"><b>This job is printed but no invoice has been recorded.</b><br>Send the invoice now, then enter its number and amount below. The customer can then pay online straight away.${sendReady}${sendReady ? `<pre style="margin-top:.8rem;font-size:.85rem;color:#334155">${esc(readyText(j, baseUrl(req)))}</pre>` : ''}</div>`;
       else if ((j.stage === 'ready' || j.stage === 'collected') && j.invoice_no) {
         const link = payLink(baseUrl(req), j), amt = j.invoice_cents != null ? ' for ' + money(j.invoice_cents) : '';
-        const msg = `Hi ${first},\n\nYour order (${j.title}) is ready${j.handover === 'delivery' ? ' and we will be in touch about delivery' : ' to collect from Weis Printing, 296 Orrong Road, Caulfield North'}.\n\nInvoice ${j.invoice_no}${amt} can be paid online here:\n${link}\n\nIf you have any questions, call us on 0414 332 990.\n\nThank you,\nWeis Printing`;
+        const msg = readyText(j, baseUrl(req));
         const remind = `Hi ${first},\n\nA friendly reminder that invoice ${j.invoice_no}${amt} for your order (${j.title}) is still open.\n\nYou can pay online here:\n${link}\n\nIf you have already paid, thank you, and please ignore this. Any questions, call us on 0414 332 990.\n\nThank you,\nWeis Printing`;
         const mail = (subject, body, label, ghost) => `<a class="btn${ghost ? ' ghost' : ''}" style="margin-left:0" href="mailto:${esc(encodeURIComponent(j.cemail))}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}">${label}</a>`;
         const waited = daysSince(j.ready_at);
-        alert = `<div class="card good"><b>${j.stage === 'ready' ? 'Ready. Tell the customer.' : 'Collected. Waiting for payment.'}</b>${waited != null ? ` <small style="color:#64748b">Ready ${waited} day${waited === 1 ? '' : 's'} ago.</small>` : ''}<p style="margin:.5rem 0">Payment link for this invoice: <a href="${esc(link)}">${esc(link)}</a></p>${isEmail(j.cemail) ? `<div class="row">${mail('Your Weis Printing order is ready', msg, 'Open a ready-to-send email')}${mail('Weis Printing invoice ' + j.invoice_no, remind, 'Open a payment reminder', true)}</div>` : '<span>No email on file for this customer. Call or text them.</span>'}<pre style="margin-top:.8rem;font-size:.85rem;color:#334155">${esc(msg)}</pre></div>`;
+        alert = `<div class="card good"><b>${j.stage === 'ready' ? 'Ready. Tell the customer.' : 'Collected. Waiting for payment.'}</b>${waited != null ? ` <small style="color:#64748b">Ready ${waited} day${waited === 1 ? '' : 's'} ago.</small>` : ''}<p style="margin:.5rem 0">Payment link for this invoice: <a href="${esc(link)}">${esc(link)}</a></p>${isEmail(j.cemail) ? `<div class="row">${mail('Your Weis Printing order is ready', msg, 'Open a ready-to-send email')}${mail('Weis Printing invoice ' + j.invoice_no, remind, 'Open a payment reminder', true)}</div>` : '<span>No email on file for this customer. Call or text them.</span>'}${sendReady}<pre style="margin-top:.8rem;font-size:.85rem;color:#334155">${esc(msg)}</pre></div>`;
       }
       const arts = db.prepare('SELECT id,at,who,note,link,approved,(preview!=\'\') has FROM artwork WHERE job_id=? ORDER BY id').all(id);
       const artCard = `<div class="card"><h2 style="margin-top:0">Artwork versions</h2><p style="font-size:.85rem;color:#64748b;margin:0">Keep one line per version so everyone knows which is the latest. Paste the link to the email or file, and add a small picture if you have one.</p>
@@ -301,7 +315,7 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
 <div class="card"><h1 style="margin-top:0">${esc(j.title)} <span class="tag ${tagClass(j.stage)}">${esc(j.stage)}</span></h1>
 <p>Job #${j.id}${j.pname ? ` · part of <a href="/admin/project/${j.project_id}"><b>${esc(j.pname)}</b></a>` : ''} · <a href="/admin/customer/${j.customer_id}">${esc(j.cname)}</a>${j.corg && j.corg !== j.cname ? ' · ' + esc(j.corg) : ''}${j.cphone ? ' · <a href="tel:' + esc(j.cphone) + '">' + esc(j.cphone) + '</a>' : ''}${j.cemail ? ' · <a href="mailto:' + esc(encodeURIComponent(j.cemail)) + '">' + esc(j.cemail) + '</a>' : ''}${j.assigned ? ' · looked after by ' + esc(j.assigned) : ''}${j.due ? ` · <b${late(j) ? ' style="color:#B91C1C"' : ''}>${late(j) ? 'Overdue, was due' : 'Due'} ${niceDate(j.due)}</b>` : ''}${j.enquiry_id ? ` · <a href="/admin/enquiry/${j.enquiry_id}">Original enquiry</a>` : ''}</p>
 ${steps}<p style="font-size:.85rem;color:#64748b;margin-top:-.5rem">${esc(STAGE_HELP[j.stage] || '')}</p>${move}</div>
-${alert}${jobForm(j, s)}${artCard}${c.order().card(j, s, req)}
+${alert}${c.items().staffCard(j, s)}${jobForm(j, s)}${artCard}${c.order().card(j, s, req)}
 <div class="card"><h2 style="margin-top:0">Notes and history</h2><form method="post" class="row" style="margin-bottom:.8rem">${csrf}<input type="hidden" name="action" value="note"><input name="note" maxlength="2000" placeholder="Add a note, e.g. customer rang, wants gold foil" style="flex:1;min-width:220px;padding:.5rem .6rem;border:1px solid #cbd5e1;border-radius:6px"><button>Add note</button></form>
 <ul class="hist">${hist.map(h => `<li>${esc(h.text)}<small>${melb(h.at)}${h.who ? ' · ' + esc(h.who) : ''}</small></li>`).join('')}</ul></div>`, s);
       return true;
