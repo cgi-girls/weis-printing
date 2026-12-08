@@ -93,7 +93,7 @@ function sitePage(slug) {
        .replace(/(<meta property="og:description" content=")[^"]*(")/, (m, a, b) => a + esc(desc) + b)
        .replace(/(<meta property="og:url" content=")[^"]*(")/, (m, a, b) => a + esc((site || 'https://weisprinting.com.au') + '/' + slug) + b)
        .replace(/<meta name="robots"[^>]*>/, `<meta name="robots" content="${E.SITE_INDEX === '1' ? 'index, follow' : 'noindex, nofollow'}">`);
-  let head = `<base href="/"><script>window.WP_SERVER=1;window.WP_PAY=${E.STRIPE_SECRET_KEY ? 1 : 0};window.WP_STORY=${DRAFT ? 1 : 0};window.WP_ASSIST=${ASSIST ? ASSIST.bubbleMode() : 0};window.WP_CHECK=${CHECK && CHECK.publicOn() ? 1 : 0};window.WP_FEE=${JSON.stringify([FEE_PCT, FEE_FIX])}</script>`;
+  let head = `<base href="/"><script>window.WP_SERVER=1;window.WP_STATS=1;window.WP_PAY=${E.STRIPE_SECRET_KEY ? 1 : 0};window.WP_STORY=${DRAFT ? 1 : 0};window.WP_ASSIST=${ASSIST ? ASSIST.bubbleMode() : 0};window.WP_CHECK=${CHECK && CHECK.publicOn() ? 1 : 0};window.WP_FEE=${JSON.stringify([FEE_PCT, FEE_FIX])}</script>`;
   if (site) head += `<link rel="canonical" href="${esc(site + '/' + slug)}">`;
   if (/^G-[A-Z0-9]+$/.test(E.GA_ID || '')) head += `<script async src="https://www.googletagmanager.com/gtag/js?id=${E.GA_ID}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${E.GA_ID}')</script>`;
   return h.replace('<head>', '<head>' + head);
@@ -165,6 +165,7 @@ async function apiEnquiry(req, res) {
   if (!isEmail(d.email) && d.phone.replace(/\D/g, '').length < 8) return json(res, 400, { error: 'Please enter an email address or phone number so we can reply.' });
   const r = db.prepare('INSERT INTO enquiries(created,name,email,phone,product,message,source,ip) VALUES(?,?,?,?,?,?,?,?)')
     .run(now(), d.name, d.email, d.phone, d.product, d.message, d.source, ipOf(req));
+  STATS.record(req, d.source === 'assistant' ? 'Help box request sent' : d.source === 'artwork check' ? 'Artwork check sent to us' : 'Contact form sent', d.source === 'assistant' ? d.product.replace(/^(Website help|Assistant): /, '') : '');
   let nFiles = 0;
   for (const tok of (Array.isArray(b.files) ? b.files : []).slice(0, UP_PER)) nFiles += db.prepare('UPDATE uploads SET enquiry_id=? WHERE token=? AND enquiry_id IS NULL').run(r.lastInsertRowid, clean(tok, 60)).changes;
   sendMail(`New enquiry from ${d.name}${d.product ? ' - ' + d.product : ''}`,
@@ -208,6 +209,7 @@ async function apiPay(req, res) {
   if (!d.invoice) return json(res, 400, { error: 'Please enter your invoice number.' });
   if (!Number.isFinite(amount) || amount < MIN_PAY * 100 || amount > MAX_PAY * 100) return json(res, 400, { error: `Please enter an amount between $${MIN_PAY} and $${MAX_PAY}. For larger amounts, call us.` });
   const fee = feeFor(amount);
+  STATS.record(req, 'Card payment started', '');
   const id = db.prepare('INSERT INTO payments(created,name,email,phone,invoice,amount_cents,fee_cents) VALUES(?,?,?,?,?,?,?)').run(now(), d.name, d.email, d.phone, d.invoice, amount, fee).lastInsertRowid;
   const p = new URLSearchParams({ mode: 'payment', customer_email: d.email, client_reference_id: String(id),
     success_url: baseUrl(req) + '/pay?done=1', cancel_url: baseUrl(req) + '/pay?cancelled=1',
@@ -248,7 +250,7 @@ async function apiStripeHook(req, res) {
 
 // ---------- admin ----------
 const STATUSES = ['new', 'replied', 'quoted', 'in progress', 'done', 'spam'];
-const ADMIN_NAV = [['/admin', 'Dashboard'], ['/admin/assistant', 'Assistant'], ['/admin/check', 'Check artwork'], ['/admin/phone', 'Phone'], ['/admin/jobs', 'Jobs'], ['/admin/projects', 'Projects'], ['/admin/customers', 'Customers'], ['/admin/enquiries', 'Enquiries'], ['/admin/payments', 'Payments in'], ['/admin/bills', 'Bills to pay'], ['/admin/reports', 'Reports'], ['/admin/settings', 'Settings']];
+const ADMIN_NAV = [['/admin', 'Dashboard'], ['/admin/assistant', 'Assistant'], ['/admin/check', 'Check artwork'], ['/admin/phone', 'Phone'], ['/admin/jobs', 'Jobs'], ['/admin/projects', 'Projects'], ['/admin/customers', 'Customers'], ['/admin/enquiries', 'Enquiries'], ['/admin/payments', 'Payments in'], ['/admin/bills', 'Bills to pay'], ['/admin/reports', 'Reports'], ['/admin/analytics', 'Website stats'], ['/admin/settings', 'Settings']];
 const ADMIN_CSS = `:root{--nv:#0B1220;--tl:#0F766E;--tl2:#2DD4BF;--bg:#F3F6F9;--line:#E3E9EF;--mt:#5B6777;--ink:#111827}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 'DM Sans',system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}a{color:var(--tl)}
 h1,h2,h3,.brand,.stats b{font-family:'Manrope',system-ui,sans-serif}h1{font-size:1.5rem;margin:.2rem 0 1rem;letter-spacing:-.01em}h2{font-size:1.05rem;margin:1.6rem 0 .7rem}
@@ -373,6 +375,7 @@ ${filesHtml(e.id)}${CHECK.script(s)}<form class="card" method="post"><input type
   if (await GMAIL.route(req, res, url, s)) return;
   if (await CHECK.adminRoute(req, res, url, s)) return;
   if (await PHONE.adminRoute(req, res, url, s)) return;
+  if (await STATS.adminRoute(req, res, url, s)) return;
   if (await ASSIST.adminRoute(req, res, url, s)) return;
   if (JOBS && await JOBS.route(req, res, url, s)) return;
   send(res, 404, adminShell('Not found', '<div class="card">Page not found.</div>', s));
@@ -413,8 +416,9 @@ const JOBS = require('./admin-jobs.js')({ db, esc, clean, send, json, adminShell
 const ASSIST = require('./assistant.js')({ db, esc, clean, json, readBody, limited, ipOf, E, DETAIL, safeEq, csrfOf, adminShell, send, baseUrl, melb, now, jobs: () => JOBS });
 const ORDER = require('./orderlink.js')({ db, esc, clean, send, json, readBody, safeEq, csrfOf, limited, ipOf, baseUrl, sendMail, melb, now, UP_DIR });
 const GMAIL = require('./gmail.js')({ db, E, SECRET, cookies, setCookie, baseUrl, safeEq, csrfOf, adminShell, send, esc, clean, readBody });
-const CHECK = require('./artcheck.js')({ db, esc, clean, json, readBody, limited, safeEq, csrfOf, adminShell, send, melb, now, UP_DIR, assist: () => ASSIST, gmail: GMAIL, ipOf, E });
+const CHECK = require('./artcheck.js')({ db, esc, clean, json, readBody, limited, safeEq, csrfOf, adminShell, send, melb, now, UP_DIR, assist: () => ASSIST, gmail: GMAIL, ipOf, E, stats: () => STATS });
 const PHONE = require('./phone.js')({ db, esc, clean, json, send, readBody, limited, safeEq, csrfOf, adminShell, baseUrl, sendMail, melb, now, E, DETAIL, assist: () => ASSIST, jobs: () => JOBS });
+const STATS = require('./analytics.js')({ db, esc, clean, json, send, readBody, limited, ipOf, adminShell, sessionOf, pageMeta, DETAIL });
 
 // ---------- router ----------
 const OLD = { '/contact-us': '/contact', '/payment': '/pay', '/print-setup-guide': '/fileprep', '/faq': '/process', '/areas-we-service': '/contact', '/estimate': '/contact' };
@@ -425,6 +429,7 @@ const server = http.createServer(async (req, res) => {
     if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
     if (p === '/health') return json(res, 200, { ok: true });
     if (p === '/api/reviews') return json(res, 200, await getReviews());
+    if (req.method === 'POST' && p === '/api/t') return await STATS.api(req, res);
     if (req.method === 'POST' && p === '/api/enquiry') return await apiEnquiry(req, res);
     if (req.method === 'POST' && p === '/api/pay') return await apiPay(req, res);
     if (req.method === 'POST' && p === '/api/upload') return await apiUpload(req, res);

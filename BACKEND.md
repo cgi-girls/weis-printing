@@ -136,3 +136,13 @@ To answer real calls it also needs:
 Optional variables: `PHONE_MODEL` (default `claude-haiku-5-5`, chosen for speed), `PHONE_VOICE` (default `Polly.Olivia-Neural`), `PHONE_DAILY_MAX` (default 400 caller turns a day).
 
 Not built yet: a text message to staff when a call comes in, and following up missed calls.
+
+## Website stats
+
+File: `analytics.js`. Staff page: `/admin/analytics` ("Website stats" in the menu).
+
+Counts page views and a few actions on this server. No cookies and no outside service. An IP address is never stored: to count one person once a day it keeps a short code made from the address, the browser and a secret that is replaced every day. Signed-in staff and known robots are not counted. Rows older than 400 days are deleted.
+
+The page shows visits per day, which pages are opened and for roughly how long, where visitors came from, phone or computer, the help box step by step (where people give up), which buttons they tapped in the help box, and other actions (phone number tapped, contact form sent, card payment started, artwork checked). "Requests received" comes from the real enquiries, not from the counting.
+
+Typed answers are never kept in the stats, only button choices. Counting starts the day this goes live; there is no history before that.

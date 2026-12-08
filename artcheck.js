@@ -10,7 +10,7 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 
 module.exports = function (d) {
-  const { db, esc, clean, json, readBody, limited, safeEq, csrfOf, adminShell, send, melb, now, UP_DIR, assist, gmail, ipOf } = d;
+  const { db, esc, clean, json, readBody, limited, safeEq, csrfOf, adminShell, send, melb, now, UP_DIR, assist, gmail, ipOf, stats } = d;
   db.exec(`CREATE TABLE IF NOT EXISTS art_checks(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, who TEXT, kind TEXT NOT NULL, ref_id INTEGER, name TEXT DEFAULT '', context TEXT DEFAULT '', result TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS art_checks_ref ON art_checks(kind, ref_id);`);
   if (!db.prepare('PRAGMA table_info(art_checks)').all().some(x => x.name === 'ref_key')) db.exec("ALTER TABLE art_checks ADD COLUMN ref_key TEXT DEFAULT ''");   // for things without a number, such as an email attachment
@@ -282,6 +282,7 @@ How to write:
       const msg = await A.callClaude({ max_tokens: 6000, output_config: { effort: 'medium' }, system: [{ type: 'text', text: PUB_SYSTEM, cache_control: { type: 'ephemeral' } }], tools: [PUB_TOOL],
         messages: [{ role: 'user', content: [block, { type: 'text', text: `File name: ${name}\nThe customer says this is: ${what}\n\nPlease look over this artwork and report with the report_to_customer tool.` }] }] });
       A.record('pubcheck', msg.usage);
+      if (stats) stats().record(req, 'Artwork checked on the website', what);
       const use = (msg.content || []).find(x => x.type === 'tool_use' && x.name === 'report_to_customer' && x.input && typeof x.input === 'object');
       if (!use || msg.stop_reason === 'refusal') return json(res, 200, byHand);
       const i = use.input;
