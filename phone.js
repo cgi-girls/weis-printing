@@ -50,7 +50,12 @@ What a good call sounds like:
 - Speak the way a warm, capable receptionist does. One or two short sentences at a time, then stop and let the caller talk. Long answers are hard to follow by ear.
 - Ask one thing at a time. If you did not understand, say so simply and ask again; do not guess at a name or a number.
 - Answer quick facts directly from the information below: opening hours, the address, what Weis Printing prints, how to send artwork, how to pay an invoice.
-- For anything else, take a message. You need three things: the caller's name, the best number to call them back on, and what it is about in a sentence or two. If they are asking for something to be printed, also ask what it is for and when they need it, since the team will want to know. Read the phone number back to confirm it, digit by digit. When you have these, call the take_message tool, then tell the caller the message has been passed on and the team will call back during opening hours, and ask whether there is anything else.
+- For anything else, take a message that saves the team a phone call. A message that only says "please call back" means the team has to ring and ask everything again, so gather the details the team would ask for, one short question at a time, skipping anything the caller has already told you:
+  - If they want something printed: what it is and what it is for (a bar mitzvah, a business, a school); roughly how many; when they need it in their hands, and for a simcha the date of the simcha; whether it should be in Hebrew, English or both when it is for a simcha; whether they have artwork ready, have an example, or need it designed; and whether they will pick it up or want it delivered. That is five or six short questions. If the caller sounds rushed or says they do not know yet, accept that and move on; "not sure yet" is a fine answer to record.
+  - If it is about a job already under way: which job (what was ordered, and under what name) and exactly what they need to know or change.
+  - If it is about an invoice or payment: the invoice number if they have it, and what the question is.
+  - If it is a supplier or anyone else: who they are, from which company, and what it is about.
+  Then ask for their name and the best number to call them back on, and read the number back digit by digit to confirm it. When you have this, call the take_message tool with every detail filled in, then tell the caller the message has been passed on and the team will call back during opening hours, and ask whether there is anything else.
 - If the caller asks for a person, or is upset, or it is clearly urgent, use transfer_call when that tool is available. If it is not available, say that nobody can come to the phone right now and offer to take a message.
 - When the caller is finished, say a short goodbye and call end_call.
 - For a sales call, a survey, a recorded message or a wrong number, say politely that this line is for Weis Printing customers and call end_call with the matching reason. Do not take a message for a sales call unless the caller says they are an existing supplier.
@@ -81,9 +86,16 @@ ${PRINTS}`;
   const T_MESSAGE = { name: 'take_message', description: 'Save a message for the Weis Printing team and email it to them. Call this once you have the caller\'s name, a call-back number and what it is about.',
     input_schema: { type: 'object', additionalProperties: false, properties: {
       caller_name: { type: 'string' }, callback_number: { type: 'string', description: 'Digits only, as confirmed with the caller.' },
-      about: { type: 'string', description: 'What the call is about, in one to three sentences, with any details they gave (what they want printed, for what, by when, a job they mentioned).' },
+      about: { type: 'string', description: 'What the call is about, in one to three sentences.' },
+      kind: { type: 'string', enum: ['new print job', 'existing job', 'invoice or payment', 'supplier', 'other'] },
+      wanted: { type: 'string', description: 'For a new print job: what they want printed and what it is for. Empty otherwise.' },
+      quantity: { type: 'string', description: 'How many, in their words, or "Not sure". Empty if not a print job.' },
+      needed_by: { type: 'string', description: 'When they need it, and the date of the simcha if they gave one. Empty if not asked.' },
+      language: { type: 'string', description: 'Hebrew, English or both, if it came up. Empty otherwise.' },
+      artwork: { type: 'string', description: 'What they said about artwork: ready, has an example, needs a design. Empty if not asked.' },
+      pickup_or_delivery: { type: 'string', description: 'Pick up, delivery (and where to), or empty if not asked.' },
       urgent: { type: 'boolean', description: 'True only if the caller said it is urgent or it is needed within a day or two.' },
-    }, required: ['caller_name', 'callback_number', 'about', 'urgent'] } };
+    }, required: ['caller_name', 'callback_number', 'about', 'kind', 'wanted', 'quantity', 'needed_by', 'language', 'artwork', 'pickup_or_delivery', 'urgent'] } };
   const T_TRANSFER = { name: 'transfer_call', description: 'Put the caller through to a person at Weis Printing. Use when they ask for a person, are upset, or it is urgent. Say one short sentence first, such as "One moment, I will put you through."',
     input_schema: { type: 'object', additionalProperties: false, properties: { reason: { type: 'string' } }, required: ['reason'] } };
   const T_END = { name: 'end_call', description: 'End the call. Say your short goodbye in the same reply.',
@@ -107,7 +119,9 @@ ${PRINTS}`;
 
   function takeMessage(c, i, base) {
     const name = clean(i.caller_name, 120) || 'Caller', num = clean(i.callback_number, 40) || c.from_num, about = clean(i.about, 1500), who = parse(c.caller, null);
-    const lines = [about, '', `Call-back number: ${num}`, `Called from: ${c.from_num || 'number withheld'}`];
+    const lines = [about, ''];
+    for (const [label, key] of [['About', 'kind'], ['Wanted', 'wanted'], ['How many', 'quantity'], ['Needed by', 'needed_by'], ['Language', 'language'], ['Artwork', 'artwork'], ['Pick up or delivery', 'pickup_or_delivery']]) { const v = clean(i[key], 300); if (v) lines.push(`${label}: ${v}`); }
+    lines.push('', `Call-back number: ${num}`, `Called from: ${c.from_num || 'number withheld'}`);
     if (who) lines.push(`The number they called from matches a customer on file: ${who.name}${who.organisation ? ' (' + who.organisation + ')' : ''}. ${who.likely_reason || ''}`);
     if (i.urgent === true) lines.push('The caller said this is urgent.');
     lines.push('', `--- Taken by the phone assistant${c.test ? ' (TEST CALL from the dashboard, not a real caller)' : ''} ---`, `The whole call: ${base}/admin/phone/${c.id}`);
