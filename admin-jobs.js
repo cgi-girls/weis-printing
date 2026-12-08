@@ -210,6 +210,7 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
         const enq = +f.get('enquiry_id') || null;
         const id = insertJob(cid, d, 'enquiry', enq);
         log(id, s.email, enq ? 'Job created from website enquiry #' + enq : 'Job created');
+        if (f.get('mail_key')) c.inbox().linkKey(f.get('mail_key'), id, s.email);
         if (enq) for (const u of db.prepare("SELECT id, name FROM uploads WHERE enquiry_id=? ORDER BY id").all(enq))
           db.prepare('INSERT INTO artwork(job_id,at,who,note,link,preview) VALUES(?,?,?,?,?,?)').run(id, now(), 'customer', 'Sent by the customer with the enquiry: ' + u.name, baseUrl(req) + '/admin/file/' + u.id, '');
         if (enq) db.prepare("UPDATE enquiries SET status='in progress' WHERE id=? AND status IN ('new','replied','quoted')").run(enq);
@@ -220,6 +221,8 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
       if (cq) cu = db.prepare('SELECT * FROM customers WHERE id=?').get(cq) || cu;
       const pq = +url.searchParams.get('project'); if (pq) { const pr = db.prepare('SELECT * FROM projects WHERE id=?').get(pq); if (pr) { j.pname = pr.name; j.customer_id = pr.customer_id; cu = db.prepare('SELECT * FROM customers WHERE id=?').get(pr.customer_id) || cu; } }
       if (eq) { const e = db.prepare('SELECT * FROM enquiries WHERE id=?').get(eq); if (e) { cu = { name: e.name, org: '', email: e.email, phone: e.phone }; j = { title: e.product || '', details: e.message || '' }; extra = `<input type="hidden" name="enquiry_id" value="${eq}">`; } }
+      const mq = url.searchParams.get('mail'), mp = mq ? c.inbox().prefill(mq) : null;
+      if (mp) { cu = { name: mp.name, org: '', email: mp.email, phone: '' }; j = { title: mp.title, details: mp.details }; extra = `<input type="hidden" name="mail_key" value="${esc(mq)}">`; }
       if (cu.id) extra += `<input type="hidden" name="customer_id" value="${cu.id}">`;
       extra += `<div class="grid2" style="margin-bottom:1rem"><label>Customer name <input name="cname" required maxlength="120" value="${esc(cu.name)}"></label><label>Business, school or shul (if any) <input name="corg" maxlength="120" value="${esc(cu.org)}"></label><label>Email <input name="cemail" type="email" value="${esc(cu.email)}"></label><label>Phone <input name="cphone" value="${esc(cu.phone)}"></label></div><p style="font-size:.82rem;color:#64748b;margin-top:-.4rem">If this email or phone already belongs to a customer, the job is added to that customer.</p>`;
       page(res, 'New job', '<p><a href="/admin/jobs">&larr; Jobs</a></p><h1>New job</h1>' + jobForm(j, s, extra), s); return true;
@@ -315,7 +318,7 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
 <div class="card"><h1 style="margin-top:0">${esc(j.title)} <span class="tag ${tagClass(j.stage)}">${esc(j.stage)}</span></h1>
 <p>Job #${j.id}${j.pname ? ` · part of <a href="/admin/project/${j.project_id}"><b>${esc(j.pname)}</b></a>` : ''} · <a href="/admin/customer/${j.customer_id}">${esc(j.cname)}</a>${j.corg && j.corg !== j.cname ? ' · ' + esc(j.corg) : ''}${j.cphone ? ' · <a href="tel:' + esc(j.cphone) + '">' + esc(j.cphone) + '</a>' : ''}${j.cemail ? ' · <a href="mailto:' + esc(encodeURIComponent(j.cemail)) + '">' + esc(j.cemail) + '</a>' : ''}${j.assigned ? ' · looked after by ' + esc(j.assigned) : ''}${j.due ? ` · <b${late(j) ? ' style="color:#B91C1C"' : ''}>${late(j) ? 'Overdue, was due' : 'Due'} ${niceDate(j.due)}</b>` : ''}${j.enquiry_id ? ` · <a href="/admin/enquiry/${j.enquiry_id}">Original enquiry</a>` : ''}</p>
 ${steps}<p style="font-size:.85rem;color:#64748b;margin-top:-.5rem">${esc(STAGE_HELP[j.stage] || '')}</p>${move}</div>
-${alert}${c.items().staffCard(j, s)}${jobForm(j, s)}${artCard}${c.order().card(j, s, req)}
+${alert}${c.items().staffCard(j, s)}${c.inbox().jobCard(j, s)}${jobForm(j, s)}${artCard}${c.order().card(j, s, req)}
 <div class="card"><h2 style="margin-top:0">Notes and history</h2><form method="post" class="row" style="margin-bottom:.8rem">${csrf}<input type="hidden" name="action" value="note"><input name="note" maxlength="2000" placeholder="Add a note, e.g. customer rang, wants gold foil" style="flex:1;min-width:220px;padding:.5rem .6rem;border:1px solid #cbd5e1;border-radius:6px"><button>Add note</button></form>
 <ul class="hist">${hist.map(h => `<li>${esc(h.text)}<small>${melb(h.at)}${h.who ? ' · ' + esc(h.who) : ''}</small></li>`).join('')}</ul></div>`, s);
       return true;

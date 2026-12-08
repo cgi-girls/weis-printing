@@ -8,7 +8,7 @@
 'use strict';
 
 module.exports = function (d) {
-  const { db, esc, clean, melb, now, sendMail, sendTo, baseUrl, isEmail, csrfOf, money, order, dashCards } = d;
+  const { db, esc, clean, melb, now, sendMail, sendTo, baseUrl, isEmail, csrfOf, money, order, dashCards, inbox } = d;
   db.exec(`
 CREATE TABLE IF NOT EXISTS items(
   id INTEGER PRIMARY KEY AUTOINCREMENT, job_id INTEGER NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'question',
@@ -162,6 +162,7 @@ ${it.status === 'open' ? `<form method="post" action="${base}/item"><input type=
     const owed = jobs.filter(j => j.invoice_no).reduce((a, j) => a + (j.invoice_cents || 0), 0);
     const people = [...new Set(jobs.map(j => j.assigned).filter(Boolean))].sort();
     const STAGES = order().STAGES.filter(x => x !== 'paid');
+    const mail = inbox && inbox() ? inbox().dash(s) : null;
     const tile = (href, n, label, hot) => `<a class="tile${hot && n ? ' hot' : ''}${n ? '' : ' zero'}" href="${href}"><b>${n}</b><span>${label}</span></a>`;
     const jrow = j => `<a class="jr" data-who="${esc(j.assigned || '')}" href="/admin/job/${j.id}"><b>${esc(j.title)}</b><span>${esc(j.cname)} · ${esc(j.stage)}</span><i class="${lateJ(j) ? 'late' : ''}">${j.stage === 'ready' ? 'ready ' + waited(j.ready_at || j.updated) : (lateJ(j) ? 'Overdue, ' : 'Due ') + nice(j.due)}</i></a>`;
     const hello = String(s.email).split('@')[0].split(/[._]/)[0]; const hi = hello.charAt(0).toUpperCase() + hello.slice(1);
@@ -176,10 +177,11 @@ ${it.status === 'open' ? `<form method="post" action="${base}/item"><input type=
 .pipe{display:flex;gap:.4rem;flex-wrap:wrap}.pipe a{flex:1;min-width:92px;text-align:center;text-decoration:none;color:#0B1220;background:#F1F5F9;border-radius:10px;padding:.55rem .3rem}.pipe a:hover{background:#CCFBF1}.pipe b{display:block;font-size:1.25rem}.pipe span{font-size:.74rem;color:#475569;text-transform:capitalize}.pipe a.z b{color:#94A3B8}
 .who{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem}.who button{background:#fff;color:#334155;border:1px solid #CBD5E1;border-radius:20px;padding:.3rem .9rem;font-size:.84rem;font-weight:600}.who button.on{background:#0F766E;border-color:#0F766E;color:#fff}</style>
 <div class="hd"><div><h1>Hello ${esc(hi)}</h1><p>${dateLine}</p></div><div class="row"><form action="/admin/jobs"><input type="hidden" name="view" value="list"><input name="q" placeholder="Find a job, customer or invoice"><button class="ghost">Find</button></form><a class="btn" href="/admin/job/new">+ New job</a></div></div>
-<div class="tiles">${tile('#reply', us.length, 'need our reply', true)}${tile('#cust', cu.length, 'waiting on customers')}${tile('#enq', nEnq, 'new enquiries', true)}${tile('#due', due.length, 'due in 7 days or overdue', due.some(lateJ))}${tile('#ready', ready.length, 'ready to collect')}${tile('/admin/jobs?view=unpaid', money(owed), 'invoiced, not yet paid')}</div>
+<div class="tiles">${tile('#reply', us.length, 'need our reply', true)}${mail ? tile('#mail', mail.n, 'emails to answer', true) : ''}${tile('#cust', cu.length, 'waiting on customers')}${tile('#enq', nEnq, 'new enquiries', true)}${tile('#due', due.length, 'due in 7 days or overdue', due.some(lateJ))}${tile('#ready', ready.length, 'ready to collect')}${tile('/admin/jobs?view=unpaid', money(owed), 'invoiced, not yet paid')}</div>
 ${people.length > 1 ? `<div class="who" id="who"><button type="button" class="on" data-w="">Everyone</button>${people.map(p => `<button type="button" data-w="${esc(p)}">${esc(p)}</button>`).join('')}</div>` : ''}
 <div class="cols"><div>
 <div class="pan" id="reply"><h2>Needs our reply <em>${us.length}</em></h2><p>The customer, or the job, is waiting on Weis Printing. Longest wait first. Click one to answer it here.</p>${us.map(it => row(it, byId.get(it.job_id), s, 'dash', true)).join('') || '<div class="none">Nothing is waiting on us.</div>'}</div>
+${mail ? mail.panel : ''}
 <div class="pan" id="cust"><h2>Waiting on customers <em>${cu.length}</em></h2><p>We asked, they have not answered. Red means three days or more, worth a call.</p>${cu.map(it => row(it, byId.get(it.job_id), s, 'dash', true)).join('') || '<div class="none">Nothing is waiting on a customer.</div>'}</div>
 </div><div>
 <div class="pan" id="enq"><h2>New enquiries <em>${nEnq}</em></h2><p>From the website, the help box and the phone. Open one to reply or turn it into a job.</p>${enq.map(e => `<a class="jr" href="/admin/enquiry/${e.id}"><b>${esc(e.name)}</b><span>${esc(e.product || 'General enquiry')}</span><i>${melb(e.created)}</i></a>`).join('') || '<div class="none">No new enquiries.</div>'}${nEnq > enq.length ? `<p style="margin:.6rem 0 0"><a href="/admin/enquiries?status=new">See all ${nEnq}</a></p>` : ''}</div>

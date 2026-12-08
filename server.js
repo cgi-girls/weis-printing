@@ -261,7 +261,7 @@ async function apiStripeHook(req, res) {
 
 // ---------- admin ----------
 const STATUSES = ['new', 'replied', 'quoted', 'in progress', 'done', 'spam'];
-const ADMIN_NAV = [['/admin', 'Dashboard'], ['/admin/assistant', 'Assistant'], ['/admin/check', 'Check artwork'], ['/admin/phone', 'Phone'], ['/admin/jobs', 'Jobs'], ['/admin/projects', 'Projects'], ['/admin/customers', 'Customers'], ['/admin/enquiries', 'Enquiries'], ['/admin/payments', 'Payments in'], ['/admin/bills', 'Bills to pay'], ['/admin/reports', 'Reports'], ['/admin/analytics', 'Website stats'], ['/admin/settings', 'Settings']];
+const ADMIN_NAV = [['/admin', 'Dashboard'], ['/admin/inbox', 'Emails'], ['/admin/assistant', 'Assistant'], ['/admin/check', 'Check artwork'], ['/admin/phone', 'Phone'], ['/admin/jobs', 'Jobs'], ['/admin/projects', 'Projects'], ['/admin/customers', 'Customers'], ['/admin/enquiries', 'Enquiries'], ['/admin/payments', 'Payments in'], ['/admin/bills', 'Bills to pay'], ['/admin/reports', 'Reports'], ['/admin/analytics', 'Website stats'], ['/admin/settings', 'Settings']];
 const ADMIN_CSS = `:root{--nv:#0B1220;--tl:#0F766E;--tl2:#2DD4BF;--bg:#F3F6F9;--line:#E3E9EF;--mt:#5B6777;--ink:#111827}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 'DM Sans',system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}a{color:var(--tl)}
 h1,h2,h3,.brand,.stats b{font-family:'Manrope',system-ui,sans-serif}h1{font-size:1.5rem;margin:.2rem 0 1rem;letter-spacing:-.01em}h2{font-size:1.05rem;margin:1.6rem 0 .7rem}
@@ -386,6 +386,7 @@ ${filesHtml(e.id)}${CHECK.script(s)}<form class="card" method="post"><input type
   }
   if (await ORDER.adminRoute(req, res, url, s)) return;
   if (await GMAIL.route(req, res, url, s)) return;
+  if (await INBOX.route(req, res, url, s)) return;
   if (await CHECK.adminRoute(req, res, url, s)) return;
   if (await PHONE.adminRoute(req, res, url, s)) return;
   if (await STATS.adminRoute(req, res, url, s)) return;
@@ -425,11 +426,12 @@ async function getReviews() {
 }
 
 // ---------- jobs board, customers, settings, Claude connector (staff only) ----------
-const JOBS = require('./admin-jobs.js')({ db, esc, clean, send, json, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl, sendMail, limited, ipOf, E, assist: () => ASSIST, check: () => CHECK, order: () => ORDER, phone: () => PHONE, items: () => ITEMS, sendTo });
+const JOBS = require('./admin-jobs.js')({ db, esc, clean, send, json, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl, sendMail, limited, ipOf, E, assist: () => ASSIST, check: () => CHECK, order: () => ORDER, phone: () => PHONE, items: () => ITEMS, sendTo, inbox: () => INBOX });
 const ASSIST = require('./assistant.js')({ db, esc, clean, json, readBody, limited, ipOf, E, DETAIL, safeEq, csrfOf, adminShell, send, baseUrl, melb, now, jobs: () => JOBS });
 const ORDER = require('./orderlink.js')({ db, esc, clean, send, json, readBody, safeEq, csrfOf, limited, ipOf, baseUrl, sendMail, melb, now, UP_DIR, items: () => ITEMS });
-const ITEMS = require('./items.js')({ db, esc, clean, melb, now, sendMail, sendTo, baseUrl, isEmail, csrfOf, money, order: () => ORDER, dashCards: () => JOBS.dashCards() });
-const GMAIL = require('./gmail.js')({ db, E, SECRET, cookies, setCookie, baseUrl, safeEq, csrfOf, adminShell, send, esc, clean, readBody });
+const ITEMS = require('./items.js')({ db, esc, clean, melb, now, sendMail, sendTo, baseUrl, isEmail, csrfOf, money, order: () => ORDER, dashCards: () => JOBS.dashCards(), inbox: () => INBOX });
+const GMAIL = require('./gmail.js')({ db, E, SECRET, cookies, setCookie, baseUrl, safeEq, csrfOf, adminShell, send, esc, clean, readBody, inbox: () => INBOX });
+const INBOX = require('./inbox.js')({ db, esc, clean, melb, now, csrfOf, safeEq, readBody, adminShell, send, json, gmail: GMAIL, items: () => ITEMS, staffEmails: ADMINS });
 const CHECK = require('./artcheck.js')({ db, esc, clean, json, readBody, limited, safeEq, csrfOf, adminShell, send, melb, now, UP_DIR, assist: () => ASSIST, gmail: GMAIL, ipOf, E, stats: () => STATS });
 const PHONE = require('./phone.js')({ db, esc, clean, json, send, readBody, limited, safeEq, csrfOf, adminShell, baseUrl, sendMail, melb, now, E, DETAIL, assist: () => ASSIST, jobs: () => JOBS });
 const ACCOUNT = require('./account.js')({ db, esc, clean, send, readBody, limited, ipOf, baseUrl, melb, now, isEmail, isLocal, E, SECRET, ADMINS, cookies, setCookie, safeEq, sessionOf, sendTo, order: () => ORDER, stats: () => STATS });
