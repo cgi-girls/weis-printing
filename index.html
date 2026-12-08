@@ -1483,6 +1483,17 @@ var pages=['home','services','jewish','fileprep','process','contact','estimate',
 var STORY_ON=!!window.WP_STORY; // Our Story page: draft until the owners have read it
 if(STORY_ON)[].forEach.call(document.querySelectorAll('.story-link'),function(el){el.hidden=false});
 var SRV=!!window.WP_SERVER,firstNav=true;
+// Anonymous counting of page views and actions for the Website stats page in the dashboard. No cookies; see analytics.js.
+var WPT=(function(){var on=!!window.WP_STATS,cur='',t0=0,first=true,once={};
+  function post(o){if(!on)return;try{var b=JSON.stringify(o);if(navigator.sendBeacon)navigator.sendBeacon('/api/t',new Blob([b],{type:'application/json'}));else fetch('/api/t',{method:'POST',headers:{'Content-Type':'application/json'},body:b,keepalive:true})}catch(e){}}
+  function flush(){if(cur&&t0){var s=Math.round((Date.now()-t0)/1000);t0=0;if(s>=2)post({k:'time',n:cur,s:Math.min(s,1800)})}}
+  document.addEventListener('visibilitychange',function(){if(document.hidden)flush();else if(cur)t0=Date.now()});
+  window.addEventListener('pagehide',flush);
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="tel:"],a[href^="mailto:"],.start-card');if(!a)return;
+    if(a.className&&String(a.className).indexOf('start-card')>-1){var t=a.querySelector('.start-t');post({k:'event',n:'start here',d:t?t.textContent:'card'})}
+    else post({k:'event',n:'tap',d:a.getAttribute('href').indexOf('tel:')===0?'phone number':'email address'})},true);
+  return{page:function(slug){slug=slug||'home';if(slug===cur)return;flush();cur=slug;t0=Date.now();var r='';try{if(first&&document.referrer&&new URL(document.referrer).host!==location.host)r=document.referrer}catch(e){}post({k:'page',n:slug,f:first?1:0,r:r});first=false},
+    ev:function(n,d,key){if(key){if(once[key])return;once[key]=1}post({k:'event',n:n,d:d})}}})();
 var ESTIMATE_ON=false; // estimator hidden until real prices are confirmed
 function goTo(name){
   if(name==='estimate'&&!ESTIMATE_ON)name='contact';
@@ -1497,7 +1508,7 @@ function goTo(name){
   window.scrollTo({top:0,behavior:'smooth'});
   if(SRV){var want='/'+(slug==='home'?'':slug);if(location.pathname!==want){history.pushState(null,'',want)}}
   else if(slug==='home'){history.replaceState(null,'',location.pathname)}else if(location.hash!=='#'+slug){location.hash=slug}
-  firstNav=false;
+  firstNav=false;WPT.page(slug);
   if(name==='pay')payInit();
   lightPage=(name==='fileprep'||name==='process'||name==='estimate'||name==='work'||name==='story'||name==='kesubah');
   nav.classList.toggle('solid',lightPage||window.scrollY>60);
@@ -1692,16 +1703,18 @@ function subPay(e){
     add('u',q);st.h.push({role:'user',text:q});ta.value='';ta.style.height='';
     var g=st.g=(st.g&&st.g.a)?st.g:{flow:'',i:0,a:{}},s=gstep(g);
     if(s){
+      WPT.ev('help step',s.k);if(gch(s,g).indexOf(q)>-1)WPT.ev('help choice',s.k+': '+q);
       g.a[s.k]=q;g.i++;var n=gstep(g),A=g.a;
       if(n)say(n.q);
       else if(g.flow==='quote'){
         var notes=[];if(A.event)notes.push('Date of the simcha: '+A.event);if(A.lang)notes.push('Language: '+A.lang);notes.push('Pick up or delivery: '+A.hand);if(!/^no,? that is all$/i.test(A.extra))notes.push('Also: '+A.extra);
+        WPT.ev('help','reached the summary');
         st.card={purpose:A.purpose,items:[A.items+' (how many: '+A.qty+')'],needed_by:A.needed,artwork:A.art,notes:notes.join('\n'),action:'quote'};st.sent=false;g.flow='';
         say('Thank you, that gives the team what they need. Check the summary below, add your name and how to reach you, attach anything that helps, and press send. The team will come back to you with a quote.')}
       else{st.card={text:'Please call me about: '+A.about+'\nBest time to call: '+A.when,action:'callback'};st.sent=false;g.flow='';say('Thank you. Add your name and number below and press send, and the team will call you.')}
-    }else if(q==='Get a quote'){g.flow='quote';g.i=0;g.a={};say(FLOW.quote[0].q)}
-    else if(q==='Ask for a call back'){g.flow='call';g.i=0;g.a={};say(FLOW.call[0].q)}
-    else if(QA[q]){say(QA[q])}
+    }else if(q==='Get a quote'){WPT.ev('help','started a quote');g.flow='quote';g.i=0;g.a={};say(FLOW.quote[0].q)}
+    else if(q==='Ask for a call back'){WPT.ev('help','started a call back');g.flow='call';g.i=0;g.a={};say(FLOW.call[0].q)}
+    else if(QA[q]){WPT.ev('help answer',q);say(QA[q])}
     else{st.card={text:q,action:'quote'};st.sent=false;say('Thanks. The team can answer that. Add your name and how to reach you below and press send, or call us on 0414 332 990.')}
     save();card();gchips(gnow());
   }
@@ -1783,7 +1796,7 @@ function subPay(e){
       .catch(function(){w.remove();add('e','I could not reach the server. Please try again or call us on 0414 332 990.');st.h.pop();save()})
       .then(function(){busy=false;form.querySelector('button').disabled=false});
   }
-  function open(){tip.style.display='none';st.tip=true;save();pan.classList.add('on');btn.style.display='none';draw();if(window.innerWidth>560)ta.focus()}
+  function open(){WPT.ev('help','opened','hopen');tip.style.display='none';st.tip=true;save();pan.classList.add('on');btn.style.display='none';draw();if(window.innerWidth>560)ta.focus()}
   function close(){pan.classList.remove('on');btn.style.display='flex'}
   if(G){tip.lastChild.textContent='Quick answers, or tell us what you need and we will get back to you.';tip.querySelector('b').textContent='Hi, need a hand with printing?';
     var hd=pan.querySelector('.as-hd');hd.querySelector('b').textContent='Weis Printing help';hd.querySelector('span').textContent='Quick answers, quotes and call backs.';pan.setAttribute('aria-label','Weis Printing help')}
