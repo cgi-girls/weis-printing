@@ -111,6 +111,7 @@ How to report:
   const count = r => { try { return JSON.parse(r).findings.length; } catch { return 0; } };
   // A "Check for mistakes" button plus a link to the last result, for an uploaded file or an artwork version.
   function button(kind, ref) {
+    if (!assist().ready() && d.E.DEV_LOGIN !== '1') return '';        // no Check buttons until the checker is connected
     const l = latest(kind, ref), n = l ? count(l.result) : 0;
     return `<div class="ckb">${l ? `<a href="/admin/check/${l.id}" class="tag ${n ? 'new' : 'paid'}" style="text-decoration:none">${n ? n + (n === 1 ? ' thing' : ' things') + ' to look at' : 'Checked, nothing found'}</a> ` : ''}<button type="button" class="ghost" data-check="${kind}:${ref}" style="font-size:.8rem;padding:.35rem .7rem">${l ? 'Check again' : 'Check for mistakes'}</button><small class="ckm" style="display:block;color:#64748b"></small></div>`;
   }

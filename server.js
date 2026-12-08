@@ -292,12 +292,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--tl2);outline-off
  table{display:block;overflow-x:auto;white-space:nowrap}table td{white-space:normal;min-width:110px}
  h1{font-size:1.3rem}
 }`;
+// Menu entries for things that are not connected yet stay out of the live menu: the AI pages until the key is set, Emails until an inbox is connected.
+const navOn = ([h]) => DRAFT || (h === '/admin/check' || h === '/admin/phone' ? !!E.ANTHROPIC_API_KEY : h === '/admin/inbox' ? GMAIL.boxes().length > 0 : true);
 function adminShell(title, body, s) {
   const head = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><link rel="icon" href="/img/favicon-32.png" type="image/png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap"><title>${esc(title)} | Weis Printing admin</title><style>${ADMIN_CSS}</style></head><body>`;
   const brand = '<a class="brand" href="/admin"><img src="/img/favicon-192.png" alt=""><span><b>Weis</b> Printing</span></a>';
   if (!s) return `${head}<div class="plain">${brand.replace('class="brand"', 'class="brand" style="color:#0B1220"')}${body}</div></body></html>`;
   return `${head}<div class="topbar">${brand}<span>${esc(title)}</span></div>
-<aside class="side" id="side">${brand}<nav>${ADMIN_NAV.map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}<a href="/" target="_blank">View the website</a></nav><div class="who">${esc(s.email)}<a href="/admin/logout">Sign out</a></div></aside>
+<aside class="side" id="side">${brand}<nav>${ADMIN_NAV.filter(navOn).map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}<a href="/" target="_blank">View the website</a></nav><div class="who">${esc(s.email)}<a href="/admin/logout">Sign out</a></div></aside>
 <main>${body}</main>
 <nav class="tabbar"><a href="/admin">Home</a><a href="/admin/jobs">Jobs</a><a href="/admin/customers">Customers</a><a href="/admin/assistant">Ask</a><button type="button" onclick="document.getElementById('side').classList.toggle('open')">More</button></nav>
 <script>(function(){var p=location.pathname,m={'/admin/job':'/admin/jobs','/admin/project':'/admin/projects','/admin/customer':'/admin/customers','/admin/enquiry':'/admin/enquiries'};for(var k in m)if(p.indexOf(k+'/')===0)p=m[k];[].forEach.call(document.querySelectorAll('.side nav a,.tabbar a'),function(a){if(a.getAttribute('href')===p)a.className='on'});document.addEventListener('click',function(e){var s=document.getElementById('side');if(s.classList.contains('open')&&!s.contains(e.target)&&!e.target.closest('.tabbar'))s.classList.remove('open')})})()</script></body></html>`;
