@@ -1665,24 +1665,42 @@ function subPay(e){
     'How do I send my artwork?':'Send what you have and we will tell you if anything needs fixing. You can attach a file here with the paperclip, or paste a Canva or Google Drive link when you send your request. The /fileprep has sizes and a free artwork checker.',
     'Pay an invoice':'You can pay by card on the /pay. Have your invoice number and the amount ready.',
     'Ordering a kesubah':'We set a kesubah from the text your Rabbi provides, and he checks the proof before anything is printed. It is best to start several weeks before the wedding. The /kesubah explains what to have ready.'};
-  var GS=[null,{q:'Happy to help with a quote. What is it for?',c:['Bar or bas mitzvah','Wedding','Another simcha','Business','School or community']},
-    {q:'What would you like printed? For example invitations, bentchers, business cards or flyers, and roughly how many. Type it below.',c:[]},
-    {q:'When do you need it by? Pick one, or type a date.',c:['This week','In 2 to 4 weeks','More than a month away','Not sure yet']},
-    {q:'Do you have artwork?',c:['Yes, it is ready','I have an example or a rough idea','I need it designed','Not sure']}];
+  // The questions, in order. "on" decides whether a question applies; "c" are the tap-to-answer choices (typing always works too).
+  var SIM=function(a){return /mitzvah|Wedding|simcha/i.test(a.purpose||'')};
+  var FLOW={quote:[
+    {k:'purpose',q:'Happy to help with a quote. A few quick questions so the team can price it properly. What is it for?',c:['Bar or bas mitzvah','Wedding','Another simcha','Business','School or community']},
+    {k:'items',q:'What would you like printed? Pick one, or type it in your own words.',c:function(a){return SIM(a)?['Invitations','Bentchers','Signs and table cards','A few different things']:/Business/.test(a.purpose)?['Business cards','Flyers or brochures','Letterheads or forms','Something else']:['Newsletters','Booklets','Flyers or posters','Something else']}},
+    {k:'qty',q:'Roughly how many?',c:['Under 50','50 to 150','150 to 300','More than 300','Not sure']},
+    {k:'event',on:SIM,q:'When is the simcha? Type the date, or roughly when.',c:['The date is not set yet']},
+    {k:'needed',q:'When do you need the printing in your hands? Pick one, or type a date.',c:['This week','In 2 to 4 weeks','More than a month away','Not sure yet']},
+    {k:'lang',on:SIM,q:'Which language should it be in?',c:['English','Hebrew and English','Hebrew','Not sure']},
+    {k:'art',q:'Do you have artwork?',c:['Yes, it is ready','I have an example or a rough idea','I need it designed','Not sure']},
+    {k:'hand',q:'Pick up or delivery?',c:['Pick up from Caulfield North','Deliver it to me','Not sure']},
+    {k:'extra',q:'Last one. Anything else we should know? Size, paper, colours, or something you have seen and liked.',c:['No, that is all']}],
+   call:[
+    {k:'about',q:'No problem. In a line or two, what would you like us to call you about?',c:['A new print job','A job you are already doing for me','An invoice or payment']},
+    {k:'when',q:'When is a good time to call?',c:['Any time you are open','Morning','Afternoon']}]};
+  function gsteps(g){return FLOW[g.flow].filter(function(s){return !s.on||s.on(g.a)})}
+  function gstep(g){return g&&g.flow?gsteps(g)[g.i]:null}
+  function gch(s,g){return typeof s.c==='function'?s.c(g.a):s.c}
   var TOP=['Get a quote','Ask for a call back','Opening hours and address','How do I send my artwork?','Pay an invoice','Ordering a kesubah'];
   function say(x){add('a',x);st.h.push({role:'assistant',text:x})}
   function gchips(list){var o=document.getElementById('as-chips');if(o)o.remove();if(!list||!list.length)return;var c=document.createElement('div');c.className='as-chips';c.id='as-chips';list.forEach(function(q){var b=document.createElement('button');b.type='button';b.textContent=q;b.onclick=function(){ask(q)};c.appendChild(b)});log.appendChild(c);log.scrollTop=log.scrollHeight}
-  function gnow(){var g=st.g||{};return g.step?GS[g.step].c:(st.card&&!st.sent?[]:TOP)}
+  function gnow(){var g=st.g||{},s=gstep(g);return s?gch(s,g):(st.card&&!st.sent?[]:TOP)}
   function guide(q){
     var ch=document.getElementById('as-chips');if(ch)ch.remove();
     add('u',q);st.h.push({role:'user',text:q});ta.value='';ta.style.height='';
-    var g=st.g=st.g||{step:0};
-    if(g.step){
-      if(g.step===1)g.purpose=q;else if(g.step===2)g.items=q;else if(g.step===3)g.needed=q;else g.art=q;
-      if(g.step<4){g.step++;say(GS[g.step].q)}
-      else{g.step=0;st.card={purpose:g.purpose,items:[g.items],needed_by:g.needed,artwork:g.art,action:'quote'};st.sent=false;say('Thank you. Check the summary below, add your name and how to reach you, attach anything that helps, and press send. The team will come back to you with a quote.')}
-    }else if(q==='Get a quote'){g.step=1;say(GS[1].q)}
-    else if(q==='Ask for a call back'){st.card={text:'Please call me about: ',action:'callback'};st.sent=false;say('No problem. Add your name and number below, with a line about what it is for, and press send.')}
+    var g=st.g=(st.g&&st.g.a)?st.g:{flow:'',i:0,a:{}},s=gstep(g);
+    if(s){
+      g.a[s.k]=q;g.i++;var n=gstep(g),A=g.a;
+      if(n)say(n.q);
+      else if(g.flow==='quote'){
+        var notes=[];if(A.event)notes.push('Date of the simcha: '+A.event);if(A.lang)notes.push('Language: '+A.lang);notes.push('Pick up or delivery: '+A.hand);if(!/^no,? that is all$/i.test(A.extra))notes.push('Also: '+A.extra);
+        st.card={purpose:A.purpose,items:[A.items+' (how many: '+A.qty+')'],needed_by:A.needed,artwork:A.art,notes:notes.join('\n'),action:'quote'};st.sent=false;g.flow='';
+        say('Thank you, that gives the team what they need. Check the summary below, add your name and how to reach you, attach anything that helps, and press send. The team will come back to you with a quote.')}
+      else{st.card={text:'Please call me about: '+A.about+'\nBest time to call: '+A.when,action:'callback'};st.sent=false;g.flow='';say('Thank you. Add your name and number below and press send, and the team will call you.')}
+    }else if(q==='Get a quote'){g.flow='quote';g.i=0;g.a={};say(FLOW.quote[0].q)}
+    else if(q==='Ask for a call back'){g.flow='call';g.i=0;g.a={};say(FLOW.call[0].q)}
     else if(QA[q]){say(QA[q])}
     else{st.card={text:q,action:'quote'};st.sent=false;say('Thanks. The team can answer that. Add your name and how to reach you below and press send, or call us on 0414 332 990.')}
     save();card();gchips(gnow());
