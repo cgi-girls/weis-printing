@@ -10,7 +10,7 @@
 'use strict';
 
 module.exports = function (d) {
-  const { db, esc, clean, melb, now, csrfOf, safeEq, readBody, adminShell, send, json, gmail, items, staffEmails } = d;
+  const { db, esc, clean, melb, now, csrfOf, safeEq, readBody, adminShell, send, json, gmail, items, staffEmails, shell } = d;
   const oursNow = () => new Set(gmail.boxes().map(b => b.email).concat(staffEmails || []));
   db.exec(`
 CREATE TABLE IF NOT EXISTS mails(id INTEGER PRIMARY KEY AUTOINCREMENT, box_id INTEGER NOT NULL, gid TEXT NOT NULL, thread TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL DEFAULT 0,
@@ -241,7 +241,7 @@ ${loose.length ? `<p style="font-size:.86rem;color:#475569;margin:1rem 0 .3rem">
   function dash(s) {
     if (!gmail.boxes().length) return null;
     const list = rows('reply', 0), loose = count('unmatched', 0);
-    return { n: list.length, panel: `${CSS}<div class="pan" id="mail"><h2>Emails to answer <em>${list.length}</em></h2><p>Conversations in the connected inboxes where the last word was theirs. <a href="/admin/inbox">All emails</a>${loose ? ` · <a href="/admin/inbox?tab=unmatched">${loose} not attached to a job</a>` : ''}</p>
+    return { n: list.length, panel: `${CSS}<div class="pan k-mail" id="mail"><h2><i>${shell.ICON.mail}</i>Emails to answer <em>${list.length}</em></h2><p>Conversations in the connected inboxes where the last word was theirs. <a href="/admin/inbox">All emails</a>${loose ? ` · <a href="/admin/inbox?tab=unmatched">${loose} not attached to a job</a>` : ''}</p>
 ${list.slice(0, 6).map(t => row(t, s, 'dash')).join('') || '<div class="none">No email is waiting on us.</div>'}${list.length > 6 ? `<p style="margin:.6rem 0 0"><a href="/admin/inbox">See all ${list.length}</a></p>` : ''}${jobList()}${SCRIPT}</div>` };
   }
 

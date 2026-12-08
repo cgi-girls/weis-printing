@@ -18,6 +18,7 @@ const STAGE_HELP = {
 
 module.exports = function (c) {
   const { db, esc, clean, send, json, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl, sendMail, limited, ipOf, E } = c;
+  const AV = c.shell.avatar, SL = c.shell.slug;
 
   db.exec(`
 CREATE TABLE IF NOT EXISTS customers(
@@ -87,7 +88,12 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
 .art{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.8rem;margin-top:.8rem}.av{border:1px solid #E2E8F0;border-radius:8px;padding:.7rem;background:#fff;font-size:.86rem}
 .av.latest{border-color:#0F766E;box-shadow:0 0 0 2px #CCFBF1}.av img{display:block;width:100%;height:140px;object-fit:contain;background:#F1F5F9;border-radius:6px;margin-bottom:.5rem}.av .none{height:140px;display:flex;align-items:center;justify-content:center;background:#F1F5F9;border-radius:6px;color:#94A3B8;margin-bottom:.5rem;font-size:.8rem}
 .av small{color:#64748b;display:block;margin:.2rem 0}.av form{margin-top:.4rem}.av button{padding:.3rem .7rem;font-size:.78rem}
-.conn{display:grid;grid-template-columns:auto 1fr;gap:.5rem 1rem;align-items:start;font-size:.9rem}.dot{display:inline-block;padding:.05rem .6rem;border-radius:20px;font-size:.72rem;font-weight:700;background:#E9EEF2;white-space:nowrap}.dot.on{background:#A7F3D0}.dot.off{background:#FDE68A}</style>`;
+.conn{display:grid;grid-template-columns:auto 1fr;gap:.5rem 1rem;align-items:start;font-size:.9rem}.dot{display:inline-block;padding:.05rem .6rem;border-radius:20px;font-size:.72rem;font-weight:700;background:#E9EEF2;white-space:nowrap}.dot.on{background:#A7F3D0}.dot.off{background:#FDE68A}
+.col{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:.7rem;border-top:4px solid var(--sd);scroll-margin-top:1rem}.col h3{color:var(--sc);align-items:center}.col h3 span{background:var(--sb);color:var(--sc)}
+.col.empty{background:transparent;box-shadow:none;border-top-color:#E2E8F0}.col.empty h3{color:#94A3B8}.col.empty h3 span{background:#EEF2F6;color:#94A3B8}.col:target{box-shadow:0 0 0 3px var(--sd)}
+.jc{border-radius:14px;border:1px solid #EEF2F6;border-left:1px solid #EEF2F6;box-shadow:none;background:#FBFCFD;transition:transform .12s,box-shadow .12s}.jc:hover{background:#fff;box-shadow:var(--sh);transform:translateY(-1px)}
+.jc.late{border-color:#FCA5A5;background:#FFF7F7}.jc .cu{display:flex;align-items:center;gap:.45rem;margin-top:.4rem}.jc .cu .ava{display:inline-flex;width:1.5rem;height:1.5rem;font-size:.58rem;color:inherit}.jc .cu span{font-size:.8rem}
+.steps span{padding:.25rem .8rem}.av{border-radius:14px}.hist li{border-bottom-color:#EEF2F6}</style>`;
 
   // The message a customer gets when their job is ready (the one-click email, and the ready-to-send draft).
   function readyText(j, base) {
@@ -105,12 +111,12 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
   }
 
   function jobCard(j, sum) {
-    return `<a class="jc${late(j) ? ' late' : ''}" href="/admin/job/${j.id}">${j.assigned ? `<i>${esc(j.assigned)}</i>` : ''}<b>${esc(j.title)}</b><span>${esc(j.cname)}${j.corg && j.corg !== j.cname ? ' · ' + esc(j.corg) : ''}</span>${j.pname ? `<span style="color:#0F766E">${esc(j.pname)}</span>` : ''}${j.due ? `<small>${late(j) ? 'Overdue: was due ' : 'Due '}${niceDate(j.due)}</small>` : ''}${needsInvoice(j) ? '<em>Invoice not sent</em>' : ''}${sum ? c.items().badge(sum.get(j.id)) : ''}</a>`;
+    return `<a class="jc${late(j) ? ' late' : ''}" href="/admin/job/${j.id}">${j.assigned ? `<i>${esc(j.assigned)}</i>` : ''}<b>${esc(j.title)}</b><span class="cu">${AV(j.cname)}<span>${esc(j.cname)}${j.corg && j.corg !== j.cname ? ' · ' + esc(j.corg) : ''}</span></span>${j.pname ? `<span style="color:#0F766E">${esc(j.pname)}</span>` : ''}${j.due ? `<small>${late(j) ? 'Overdue: was due ' : 'Due '}${niceDate(j.due)}</small>` : ''}${needsInvoice(j) ? '<em>Invoice not sent</em>' : ''}${sum ? c.items().badge(sum.get(j.id)) : ''}</a>`;
   }
   const JOBQ = 'SELECT j.*, c.name cname, c.org corg, c.email cemail, c.phone cphone, p.name pname FROM jobs j JOIN customers c ON c.id=j.customer_id LEFT JOIN projects p ON p.id=j.project_id';
   const openJobs = () => db.prepare(JOBQ + " WHERE j.stage!='paid' ORDER BY CASE WHEN j.due='' THEN 1 ELSE 0 END, j.due, j.id").all();
   function jobTable(rows, extraHead = '', extraCell = null) {
-    return `<table><tr><th>Job</th><th>Customer</th><th>Stage</th><th>Due</th><th>Invoice</th>${extraHead}</tr>${rows.map(j => `<tr><td><a href="/admin/job/${j.id}">${esc(j.title)}</a>${j.pname ? '<br><small>Part of: <a href="/admin/project/' + j.project_id + '">' + esc(j.pname) + '</a></small>' : ''}${j.assigned ? '<br><small>' + esc(j.assigned) + '</small>' : ''}</td><td>${esc(j.cname)}</td><td><span class="tag ${tagClass(j.stage)}">${esc(j.stage)}</span></td><td>${niceDate(j.due)}</td><td>${j.invoice_no ? esc(j.invoice_no) + (j.invoice_cents != null ? ' · ' + money(j.invoice_cents) : '') : (needsInvoice(j) ? '<span class="tag spam">not sent</span>' : '')}</td>${extraCell ? extraCell(j) : ''}</tr>`).join('') || `<tr><td colspan="${extraHead ? 6 : 5}">Nothing here.</td></tr>`}</table>`;
+    return `<table><tr><th>Job</th><th>Customer</th><th>Stage</th><th>Due</th><th>Invoice</th>${extraHead}</tr>${rows.map(j => `<tr><td><a href="/admin/job/${j.id}">${esc(j.title)}</a>${j.pname ? '<br><small>Part of: <a href="/admin/project/' + j.project_id + '">' + esc(j.pname) + '</a></small>' : ''}${j.assigned ? '<br><small>' + esc(j.assigned) + '</small>' : ''}</td><td><span style="display:inline-flex;align-items:center;gap:.5rem">${AV(j.cname)}${esc(j.cname)}</span></td><td><span class="st ${SL(j.stage)}">${esc(j.stage)}</span></td><td>${niceDate(j.due)}</td><td>${j.invoice_no ? esc(j.invoice_no) + (j.invoice_cents != null ? ' · ' + money(j.invoice_cents) : '') : (needsInvoice(j) ? '<span class="tag spam">not sent</span>' : '')}</td>${extraCell ? extraCell(j) : ''}</tr>`).join('') || `<tr><td colspan="${extraHead ? 6 : 5}">Nothing here.</td></tr>`}</table>`;
   }
 
   function jobForm(j, s, extra = '') {
@@ -187,7 +193,7 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
       const tabs = `<div class="tabs">${tab('board', 'Board')}${tab('list', 'Open jobs as a list')}${tab('invoice', 'Invoice not sent')}${tab('unpaid', 'Invoiced, not paid')}${tab('done', 'Finished')}</div>`;
       const people = staff();
       const filter = `<form class="row" style="margin:-.3rem 0 1rem"><input type="hidden" name="view" value="${esc(view)}"><input name="q" value="${esc(q)}" placeholder="Search jobs, customers, invoice numbers" style="flex:1;max-width:340px;padding:.45rem .6rem;border:1px solid #cbd5e1;border-radius:6px"><select name="who"><option value="">Everyone</option>${people.map(x => `<option${x === who ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select><button class="ghost">Show</button></form>`;
-      const head = `<h1>Jobs <a class="btn" href="/admin/job/new">+ New job</a></h1>${tabs}${filter}`;
+      const head = `<h1>Jobs</h1>${tabs}${filter}`;
       const keep = j => (!who || j.assigned === who) && (!q || [j.title, j.details, j.cname, j.corg, j.invoice_no].join(' ').toLowerCase().includes(q));
       if (view === 'done') { page(res, 'Jobs', head + jobTable(db.prepare(JOBQ + " WHERE j.stage='paid' ORDER BY j.updated DESC LIMIT 500").all().filter(keep)), s); return true; }
       const open = openJobs().filter(keep);
@@ -198,7 +204,7 @@ button.ghost{background:#fff;color:#0F766E;border:1px solid #0F766E}h2{font-size
         page(res, 'Jobs', head + `<p>Invoiced and not yet paid: <b>${money(owed.reduce((a, j) => a + (j.invoice_cents || 0), 0))}</b> across ${owed.length} job${owed.length === 1 ? '' : 's'}. Oldest first. Open a job for a ready-to-send reminder.</p>` + jobTable(owed, '<th>Waiting</th>', j => { const d = daysSince(j.ready_at); return `<td>${d == null ? '' : d + ' day' + (d === 1 ? '' : 's') + ' since ready'}</td>`; }), s); return true;
       }
       const sum = c.items().summary();
-      const board = `${c.items().CSS}<div class="board">${STAGES.filter(x => x !== 'paid').map(st => { const list = open.filter(j => j.stage === st); return `<div class="col${list.length ? "" : " empty"}"><h3>${esc(st)} <span>${list.length}</span></h3>${list.map(j => jobCard(j, sum)).join('') || `<p>${esc(STAGE_HELP[st])}</p>`}</div>`; }).join('')}</div>`;
+      const board = `${c.items().CSS}<div class="board">${STAGES.filter(x => x !== 'paid').map(st => { const list = open.filter(j => j.stage === st); return `<div id="${SL(st)}" class="col ${SL(st)}${list.length ? "" : " empty"}"><h3>${esc(st)} <span>${list.length}</span></h3>${list.map(j => jobCard(j, sum)).join('') || `<p>${esc(STAGE_HELP[st])}</p>`}</div>`; }).join('')}</div>`;
       page(res, 'Jobs', head + board, s); return true;
     }
 

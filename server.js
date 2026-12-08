@@ -261,49 +261,8 @@ async function apiStripeHook(req, res) {
 
 // ---------- admin ----------
 const STATUSES = ['new', 'replied', 'quoted', 'in progress', 'done', 'spam'];
-const ADMIN_NAV = [['/admin', 'Dashboard'], ['/admin/inbox', 'Emails'], ['/admin/assistant', 'Assistant'], ['/admin/check', 'Check artwork'], ['/admin/phone', 'Phone'], ['/admin/jobs', 'Jobs'], ['/admin/projects', 'Projects'], ['/admin/customers', 'Customers'], ['/admin/enquiries', 'Enquiries'], ['/admin/payments', 'Payments in'], ['/admin/bills', 'Bills to pay'], ['/admin/reports', 'Reports'], ['/admin/analytics', 'Website stats'], ['/admin/settings', 'Settings']];
-const ADMIN_CSS = `:root{--nv:#0B1220;--tl:#0F766E;--tl2:#2DD4BF;--bg:#F3F6F9;--line:#E3E9EF;--mt:#5B6777;--ink:#111827}
-*{box-sizing:border-box}body{margin:0;font:15px/1.5 'DM Sans',system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}a{color:var(--tl)}
-h1,h2,h3,.brand,.stats b{font-family:'Manrope',system-ui,sans-serif}h1{font-size:1.5rem;margin:.2rem 0 1rem;letter-spacing:-.01em}h2{font-size:1.05rem;margin:1.6rem 0 .7rem}
-.side{position:fixed;inset:0 auto 0 0;width:224px;background:var(--nv);color:#fff;display:flex;flex-direction:column;padding:1.1rem .8rem;z-index:50;overflow-y:auto}
-.brand{display:flex;align-items:center;gap:.55rem;color:#fff;text-decoration:none;font-weight:800;font-size:1.15rem;padding:.2rem .5rem 1.1rem}.brand img{width:30px;height:30px}.brand b{color:#29B6E8}
-.side nav{display:flex;flex-direction:column;gap:.15rem}.side nav a{color:#B6C2D2;text-decoration:none;font-weight:500;padding:.55rem .8rem;border-radius:8px;font-size:.93rem}
-.side nav a:hover{background:rgba(255,255,255,.06);color:#fff}.side nav a.on{background:linear-gradient(90deg,#0F766E,#0E8FA3);color:#fff;font-weight:600}
-.side .who{margin-top:auto;padding:1rem .6rem 0;font-size:.78rem;color:#8391A5;word-break:break-all}.side .who a{color:#99F6E4;display:block;margin-top:.3rem}
-.topbar,.tabbar{display:none}
-main{margin-left:224px;padding:1.6rem 2rem 3rem;max-width:1500px}
-table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(11,18,32,.06),0 0 0 1px var(--line)}
-th,td{text-align:left;padding:.7rem .9rem;border-bottom:1px solid var(--line);vertical-align:top;font-size:.9rem}th{background:#F8FAFC;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mt)}tr:last-child td{border-bottom:0}
-.tag{display:inline-block;padding:.12rem .65rem;border-radius:20px;font-size:.74rem;font-weight:700;background:#E9EEF2;color:#334155}.tag.new{background:#FEF3C7;color:#92400E}.tag.paid,.tag.done{background:#D1FAE5;color:#065F46}.tag.spam,.tag.abandoned{background:#FEE2E2;color:#991B1B}
-.card{background:#fff;border-radius:12px;padding:1.2rem 1.4rem;box-shadow:0 1px 2px rgba(11,18,32,.06),0 0 0 1px var(--line);margin-bottom:1rem}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:.9rem;margin-bottom:1.4rem}.stats .card{margin:0;font-size:.86rem;color:var(--mt);border-top:3px solid var(--tl2)}.stats b{display:block;font-size:1.7rem;color:var(--ink);line-height:1.2;margin-bottom:.15rem}
-pre{white-space:pre-wrap;font:inherit;margin:0}small{color:var(--mt)}
-button,select,textarea,input{font:inherit}button{background:var(--tl);color:#fff;border:0;border-radius:8px;padding:.55rem 1.1rem;font-weight:600;cursor:pointer}button:hover{filter:brightness(1.08)}
-textarea{width:100%;min-height:110px;padding:.6rem;border:1px solid #cbd5e1;border-radius:8px}select{padding:.5rem;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
-input:focus,select:focus,textarea:focus{outline:2px solid var(--tl2);outline-offset:1px}
-.tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1rem}.tabs a{padding:.35rem .9rem;border-radius:20px;background:#fff;text-decoration:none;font-size:.85rem;font-weight:500;box-shadow:0 0 0 1px var(--line)}.tabs a.on{background:var(--tl);color:#fff;box-shadow:none}
-.plain{max-width:460px;margin:12vh auto;padding:0 1rem}
-@media(max-width:900px){
- .side{transform:translateX(-100%);transition:transform .2s;width:min(280px,82vw);padding-top:calc(1.1rem + env(safe-area-inset-top,0px))}.side.open{transform:none;box-shadow:0 0 0 100vmax rgba(11,18,32,.5)}
- .topbar{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:40;background:var(--nv);padding:calc(.6rem + env(safe-area-inset-top,0px)) 1rem .6rem;border-bottom:3px solid var(--tl2)}.topbar .brand{padding:0;font-size:1.05rem}.topbar span{color:#B6C2D2;font-size:.85rem;font-weight:600}
- main{margin-left:0;padding:1rem max(1rem,env(safe-area-inset-left,0px)) 6rem}
- .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0 0;z-index:45;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
- .tabbar a,.tabbar button{display:block;text-align:center;padding:.75rem .2rem;font-size:.74rem;font-weight:600;color:var(--mt);text-decoration:none;background:none;border:0;border-radius:0}.tabbar a.on{color:var(--tl);box-shadow:inset 0 3px 0 var(--tl)}
- table{display:block;overflow-x:auto;white-space:nowrap}table td{white-space:normal;min-width:110px}
- h1{font-size:1.3rem}
-}`;
-// Menu entries for things that are not connected yet stay out of the live menu: the AI pages until the key is set, Emails until an inbox is connected.
-const navOn = ([h]) => DRAFT || (h === '/admin/check' || h === '/admin/phone' ? !!E.ANTHROPIC_API_KEY : h === '/admin/inbox' ? GMAIL.boxes().length > 0 : true);
-function adminShell(title, body, s) {
-  const head = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><link rel="icon" href="/img/favicon-32.png" type="image/png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap"><title>${esc(title)} | Weis Printing admin</title><style>${ADMIN_CSS}</style></head><body>`;
-  const brand = '<a class="brand" href="/admin"><img src="/img/favicon-192.png" alt=""><span><b>Weis</b> Printing</span></a>';
-  if (!s) return `${head}<div class="plain">${brand.replace('class="brand"', 'class="brand" style="color:#0B1220"')}${body}</div></body></html>`;
-  return `${head}<div class="topbar">${brand}<span>${esc(title)}</span></div>
-<aside class="side" id="side">${brand}<nav>${ADMIN_NAV.filter(navOn).map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}<a href="/" target="_blank">View the website</a></nav><div class="who">${esc(s.email)}<a href="/admin/logout">Sign out</a></div></aside>
-<main>${body}</main>
-<nav class="tabbar"><a href="/admin">Home</a><a href="/admin/jobs">Jobs</a><a href="/admin/customers">Customers</a><a href="/admin/assistant">Ask</a><button type="button" onclick="document.getElementById('side').classList.toggle('open')">More</button></nav>
-<script>(function(){var p=location.pathname,m={'/admin/job':'/admin/jobs','/admin/project':'/admin/projects','/admin/customer':'/admin/customers','/admin/enquiry':'/admin/enquiries'};for(var k in m)if(p.indexOf(k+'/')===0)p=m[k];[].forEach.call(document.querySelectorAll('.side nav a,.tabbar a'),function(a){if(a.getAttribute('href')===p)a.className='on'});document.addEventListener('click',function(e){var s=document.getElementById('side');if(s.classList.contains('open')&&!s.contains(e.target)&&!e.target.closest('.tabbar'))s.classList.remove('open')})})()</script></body></html>`;
-}
+// The staff page frame, menu, shared styles and search live in shell.js.
+function adminShell(title, body, s) { return SHELL.render(title, body, s); }
 function startSession(req, res, email) {
   const body = Buffer.from(JSON.stringify({ email, exp: Date.now() + 12 * 3600e3 })).toString('base64url');
   setCookie(res, req, 'wp_s', body + '.' + hmac(body), 12 * 3600);
@@ -347,6 +306,7 @@ async function admin(req, res, url) {
 <div class="card"><b>${c('SELECT COUNT(*) n FROM enquiries')}</b>enquiries in total</div></div>
 ${JOBS ? JOBS.dashCards() : ''}<h2>Latest enquiries</h2>${enqTable(rows)}<p><a href="/admin/enquiries">All enquiries</a> · <a href="/admin/payments">All payments</a></p>`, s));
   }
+  if (p === '/admin/find') return send(res, 200, adminShell('Find', SHELL.findPage(url), s));
   if (p === '/admin/enquiries') {
     const f = url.searchParams.get('status') || '';
     const rows = STATUSES.includes(f) ? db.prepare('SELECT * FROM enquiries WHERE status=? ORDER BY id DESC LIMIT 500').all(f) : db.prepare("SELECT * FROM enquiries WHERE status!='spam' ORDER BY id DESC LIMIT 500").all();
@@ -428,12 +388,13 @@ async function getReviews() {
 }
 
 // ---------- jobs board, customers, settings, Claude connector (staff only) ----------
-const JOBS = require('./admin-jobs.js')({ db, esc, clean, send, json, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl, sendMail, limited, ipOf, E, assist: () => ASSIST, check: () => CHECK, order: () => ORDER, phone: () => PHONE, items: () => ITEMS, sendTo, inbox: () => INBOX });
+const SHELL = require('./shell.js')({ db, esc, E, DRAFT, melb, gmail: () => GMAIL });
+const JOBS = require('./admin-jobs.js')({ shell: SHELL, db, esc, clean, send, json, adminShell, readBody, safeEq, csrfOf, melb, money, now, isEmail, baseUrl, sendMail, limited, ipOf, E, assist: () => ASSIST, check: () => CHECK, order: () => ORDER, phone: () => PHONE, items: () => ITEMS, sendTo, inbox: () => INBOX });
 const ASSIST = require('./assistant.js')({ db, esc, clean, json, readBody, limited, ipOf, E, DETAIL, safeEq, csrfOf, adminShell, send, baseUrl, melb, now, jobs: () => JOBS });
 const ORDER = require('./orderlink.js')({ db, esc, clean, send, json, readBody, safeEq, csrfOf, limited, ipOf, baseUrl, sendMail, melb, now, UP_DIR, items: () => ITEMS });
-const ITEMS = require('./items.js')({ db, esc, clean, melb, now, sendMail, sendTo, baseUrl, isEmail, csrfOf, money, order: () => ORDER, dashCards: () => JOBS.dashCards(), inbox: () => INBOX });
+const ITEMS = require('./items.js')({ shell: SHELL, db, esc, clean, melb, now, sendMail, sendTo, baseUrl, isEmail, csrfOf, money, order: () => ORDER, dashCards: () => JOBS.dashCards(), inbox: () => INBOX });
 const GMAIL = require('./gmail.js')({ db, E, SECRET, cookies, setCookie, baseUrl, safeEq, csrfOf, adminShell, send, esc, clean, readBody, inbox: () => INBOX });
-const INBOX = require('./inbox.js')({ db, esc, clean, melb, now, csrfOf, safeEq, readBody, adminShell, send, json, gmail: GMAIL, items: () => ITEMS, staffEmails: ADMINS });
+const INBOX = require('./inbox.js')({ shell: SHELL, db, esc, clean, melb, now, csrfOf, safeEq, readBody, adminShell, send, json, gmail: GMAIL, items: () => ITEMS, staffEmails: ADMINS });
 const CHECK = require('./artcheck.js')({ db, esc, clean, json, readBody, limited, safeEq, csrfOf, adminShell, send, melb, now, UP_DIR, assist: () => ASSIST, gmail: GMAIL, ipOf, E, stats: () => STATS });
 const PHONE = require('./phone.js')({ db, esc, clean, json, send, readBody, limited, safeEq, csrfOf, adminShell, baseUrl, sendMail, melb, now, E, DETAIL, assist: () => ASSIST, jobs: () => JOBS });
 const ACCOUNT = require('./account.js')({ db, esc, clean, send, readBody, limited, ipOf, baseUrl, melb, now, isEmail, isLocal, E, SECRET, ADMINS, cookies, setCookie, safeEq, sessionOf, sendTo, order: () => ORDER, stats: () => STATS });
