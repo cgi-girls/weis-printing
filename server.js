@@ -93,7 +93,7 @@ function sitePage(slug) {
        .replace(/(<meta property="og:description" content=")[^"]*(")/, (m, a, b) => a + esc(desc) + b)
        .replace(/(<meta property="og:url" content=")[^"]*(")/, (m, a, b) => a + esc((site || 'https://weisprinting.com.au') + '/' + slug) + b)
        .replace(/<meta name="robots"[^>]*>/, `<meta name="robots" content="${E.SITE_INDEX === '1' ? 'index, follow' : 'noindex, nofollow'}">`);
-  let head = `<base href="/"><script>window.WP_SERVER=1;window.WP_STATS=1;window.WP_PAY=${E.STRIPE_SECRET_KEY ? 1 : 0};window.WP_STORY=${DRAFT ? 1 : 0};window.WP_ASSIST=${ASSIST ? ASSIST.bubbleMode() : 0};window.WP_CHECK=${CHECK && CHECK.publicOn() ? 1 : 0};window.WP_FEE=${JSON.stringify([FEE_PCT, FEE_FIX])}</script>`;
+  let head = `<base href="/"><script>window.WP_SERVER=1;window.WP_STATS=1;window.WP_PAY=${E.STRIPE_SECRET_KEY ? 1 : 0};window.WP_STORY=${DRAFT ? 1 : 0};window.WP_ASSIST=${ASSIST ? ASSIST.bubbleMode() : 0};window.WP_CHECK=${CHECK && CHECK.publicOn() ? 1 : 0};window.WP_ACCT=${ACCOUNT && ACCOUNT.on() ? 1 : 0};window.WP_FEE=${JSON.stringify([FEE_PCT, FEE_FIX])}</script>`;
   if (site) head += `<link rel="canonical" href="${esc(site + '/' + slug)}">`;
   if (/^G-[A-Z0-9]+$/.test(E.GA_ID || '')) head += `<script async src="https://www.googletagmanager.com/gtag/js?id=${E.GA_ID}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${E.GA_ID}')</script>`;
   return h.replace('<head>', '<head>' + head);
@@ -147,6 +147,16 @@ async function sendMail(subject, text, replyTo) {
   try {
     const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + E.RESEND_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: E.MAIL_FROM, to, subject: String(subject).replace(/[\r\n]+/g, ' ').slice(0, 200), text, reply_to: replyTo || undefined }) });
+    if (!r.ok) console.error('[mail failed]', r.status, await r.text());
+    return r.ok;
+  } catch (e) { console.error('[mail failed]', e.message); return false; }
+}
+// One email to one person who asked for it (the customer sign-in link). Never used for anything unprompted.
+async function sendTo(to, subject, text) {
+  if (!E.RESEND_API_KEY || !E.MAIL_FROM || !isEmail(to)) { console.log('[mail not configured] ' + subject); return false; }
+  try {
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + E.RESEND_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: E.MAIL_FROM, to: [to], subject: String(subject).replace(/[\r\n]+/g, ' ').slice(0, 200), text }) });
     if (!r.ok) console.error('[mail failed]', r.status, await r.text());
     return r.ok;
   } catch (e) { console.error('[mail failed]', e.message); return false; }
@@ -312,13 +322,14 @@ async function admin(req, res, url) {
       const t = await (await fetch('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ code, client_id: E.GOOGLE_CLIENT_ID, client_secret: E.GOOGLE_CLIENT_SECRET, redirect_uri: baseUrl(req) + '/admin/callback', grant_type: 'authorization_code' }) })).json();
       const u = await (await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: 'Bearer ' + t.access_token } })).json();
       const email = String(u.email || '').toLowerCase();
+      if (u.email_verified && !ADMINS.includes(email) && ACCOUNT.on()) { ACCOUNT.startCustomer(req, res, email); res.writeHead(302, { Location: '/account' }); return res.end(); }   // a customer who chose Google
       if (!u.email_verified || !ADMINS.includes(email)) return send(res, 403, adminShell('No access', `<div class="card"><h1>No access</h1><p>${esc(email || 'That account')} is not on the admin list.</p></div>`));
       startSession(req, res, email); res.writeHead(302, { Location: '/admin' }); return res.end();
     } catch (e) { console.error('[login]', e.message); return send(res, 502, adminShell('Sign in', '<div class="card"><p>Sign-in failed. <a href="/admin/login">Try again</a>.</p></div>')); }
   }
-  if (p === '/admin/logout') { setCookie(res, req, 'wp_s', '', 0); res.writeHead(302, { Location: '/admin/login' }); return res.end(); }
+  if (p === '/admin/logout') { setCookie(res, req, 'wp_s', '', 0); res.writeHead(302, { Location: '/signin' }); return res.end(); }
   const s = sessionOf(req);
-  if (!s) { res.writeHead(302, { Location: '/admin/login' }); return res.end(); }
+  if (!s) { res.writeHead(302, { Location: '/signin' }); return res.end(); }
 
   if (p === '/admin') {
     const c = q => db.prepare(q).get().n;
@@ -418,6 +429,7 @@ const ORDER = require('./orderlink.js')({ db, esc, clean, send, json, readBody, 
 const GMAIL = require('./gmail.js')({ db, E, SECRET, cookies, setCookie, baseUrl, safeEq, csrfOf, adminShell, send, esc, clean, readBody });
 const CHECK = require('./artcheck.js')({ db, esc, clean, json, readBody, limited, safeEq, csrfOf, adminShell, send, melb, now, UP_DIR, assist: () => ASSIST, gmail: GMAIL, ipOf, E, stats: () => STATS });
 const PHONE = require('./phone.js')({ db, esc, clean, json, send, readBody, limited, safeEq, csrfOf, adminShell, baseUrl, sendMail, melb, now, E, DETAIL, assist: () => ASSIST, jobs: () => JOBS });
+const ACCOUNT = require('./account.js')({ db, esc, clean, send, readBody, limited, ipOf, baseUrl, melb, now, isEmail, isLocal, E, SECRET, ADMINS, cookies, setCookie, safeEq, sessionOf, sendTo, order: () => ORDER, stats: () => STATS });
 const STATS = require('./analytics.js')({ db, esc, clean, json, send, readBody, limited, ipOf, adminShell, sessionOf, pageMeta, DETAIL });
 
 // ---------- router ----------
@@ -439,6 +451,7 @@ const server = http.createServer(async (req, res) => {
     if (p.startsWith('/mcp/')) return await JOBS.mcp(req, res, p);
     if (p === '/admin' || p.startsWith('/admin/')) return await admin(req, res, url);
     if (p.startsWith('/order/')) return await ORDER.publicRoute(req, res, url);
+    if (p === '/signin' || p.startsWith('/signin/') || p === '/account' || p.startsWith('/account/')) return await ACCOUNT.route(req, res, url);
     if (p.startsWith('/phone/')) return await PHONE.publicRoute(req, res, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
     if (OLD[p]) { res.writeHead(301, { Location: OLD[p] }); return res.end(); }

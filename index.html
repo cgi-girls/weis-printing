@@ -607,6 +607,7 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
   <button class="mob-link" onclick="goTo('fileprep');cmob()">File Prep</button>
   <button class="mob-link" onclick="goTo('process');cmob()">How It Works</button>
   <button class="mob-link" onclick="goTo('contact');cmob()">Contact</button>
+  <a class="acct-link" hidden href="/signin">Sign in</a>
   <button class="mob-link mob-pay" onclick="goTo('pay');cmob()">Make a Payment</button>
 </div>
 
@@ -623,6 +624,7 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
       <li><a href="javascript:void(0)" onclick="goTo('work')">Our Work</a></li>
       <li class="story-link" hidden><a href="javascript:void(0)" onclick="goTo('story')">Our Story</a></li>
       <li><button class="nb" onclick="goTo('process')">Help</button><div class="drop"><a href="javascript:void(0)" onclick="goTo('process')">How It Works</a><a href="javascript:void(0)" onclick="goTo('fileprep')">File Prep</a></div></li>
+      <li class="acct-link" hidden><a href="/signin">Sign in</a></li>
       <li><a href="javascript:void(0)" class="nav-pay" onclick="goTo('pay')">Make a Payment</a></li>
       <li><a href="javascript:void(0)" class="nav-cta" onclick="goTo('contact')">Get a Quote</a></li>
     </ul>
@@ -1522,6 +1524,7 @@ footer{border-top:4px solid;border-image:var(--blend) 1}
     </div>
     <div class="footer-btm">
       <div class="ft-copy">&copy; 2026 Weis Printing</div>
+      <a class="ft-copy acct-link" hidden href="/signin">Sign in</a>
       <div class="ft-copy">Est. 1968 · Melbourne, Victoria</div>
     </div>
   </div>
@@ -1548,6 +1551,7 @@ function cmob(){document.getElementById('mob').classList.remove('open')}
 var pages=['home','services','jewish','fileprep','process','contact','estimate','work','pay','story','kesubah','detail'];
 var STORY_ON=!!window.WP_STORY; // Our Story page: draft until the owners have read it
 if(STORY_ON)[].forEach.call(document.querySelectorAll('.story-link'),function(el){el.hidden=false});
+if(window.WP_ACCT)[].forEach.call(document.querySelectorAll('.acct-link'),function(el){el.hidden=false});
 var SRV=!!window.WP_SERVER,firstNav=true;
 // Anonymous counting of page views and actions for the Website stats page in the dashboard. No cookies; see analytics.js.
 var WPT=(function(){var on=!!window.WP_STATS,cur='',t0=0,first=true,once={};

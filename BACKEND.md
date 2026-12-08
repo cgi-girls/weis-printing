@@ -146,3 +146,12 @@ Counts page views and a few actions on this server. No cookies and no outside se
 The page shows visits per day, which pages are opened and for roughly how long, where visitors came from, phone or computer, the help box step by step (where people give up), which buttons they tapped in the help box, and other actions (phone number tapped, contact form sent, card payment started, artwork checked). "Requests received" comes from the real enquiries, not from the counting.
 
 Typed answers are never kept in the stats, only button choices. Counting starts the day this goes live; there is no history before that.
+
+## One sign-in, and the customer's "My orders" (account.js)
+
+- `/signin` is the single sign-in page. Staff press "Continue with Google" and land on the dashboard, as before. A customer types their email and is sent a sign-in link (no password). The link opens a page with one button; pressing it signs them in for 30 days. Links work once, for 30 minutes.
+- `/account` lists the customer's own jobs (any job whose customer record has that email address). `/account/order/<id>` is the same page as the private order link: progress, proof to approve or change, invoice to pay.
+- A customer who chooses Google and is not on the staff list is signed in as a customer with that Google email.
+- Off until "Let customers sign in on the website" is ticked in Settings. While off there is no "Sign in" link on the site, no sign-in emails are sent, and `/signin` shows only the staff button.
+- The sign-in link is the only email sent to a customer, only when they ask, and only to an address already on a customer record. The page gives the same answer whether or not the address is known. Limits: 3 links per address per hour, 6 requests per visitor per 10 minutes.
+- Private order links (`/order/<token>`) keep working with no sign-in.

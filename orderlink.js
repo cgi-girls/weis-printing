@@ -46,8 +46,8 @@ hr{border:0;border-top:1px solid #E2E8F0;margin:1.1rem 0}</style></head><body><d
 <p class="mt" style="text-align:center;margin-top:1.4rem">Questions? Call Weis Printing on <a href="tel:+61414332990">0414 332 990</a><br>296 Orrong Road, Caulfield North</p></main></body></html>`;
   }
 
-  function page(req, res, url, j) {
-    const i = Math.max(0, STAGES.indexOf(j.stage)), all = arts(j.id), a = all[all.length - 1], n = all.length, tok = j.share_token;
+  function page(req, res, url, j, base, top) {
+    const i = Math.max(0, STAGES.indexOf(j.stage)), all = arts(j.id), a = all[all.length - 1], n = all.length;
     let cur = 0; STEPS.forEach((s, k) => { if (i >= s[1]) cur = k; });
     const hint = [i >= 1 ? (i === 1 ? 'We have sent your quote. Let us know when you are happy to go ahead.' : 'Quote approved. We are getting your artwork ready.') : 'We have your request and will be in touch.',
       a && a.approved ? 'Proof approved.' : i === 4 || (a && a.who !== 'customer') ? 'Your proof is ready to check below.' : 'We are preparing your artwork.',
@@ -57,44 +57,51 @@ hr{border:0;border-top:1px solid #E2E8F0;margin:1.1rem 0}</style></head><body><d
     const banner = done === 'approved' ? '<div class="card ok"><b>Thank you. Your approval has been sent to Weis Printing.</b></div>' : done === 'changes' ? '<div class="card ok"><b>Thank you. Your changes have been sent to Weis Printing.</b> We will send a new proof.</div>' : done === 'stale' ? '<div class="card note"><b>A newer proof has been added.</b> Please check the one below.</div>' : done === 'missing' ? '<div class="card note"><b>Nothing was sent.</b> Please tick the box and type your name to approve, or describe the changes you need.</div>' : '';
     let proof = '';
     if (a) {
-      const u = fileOf(j, a), img = a.has ? `/order/${tok}/art/${a.id}.jpg` : (u && u.ext !== 'pdf' ? `/order/${tok}/file/${a.id}` : '');
+      const u = fileOf(j, a), img = a.has ? `${base}/art/${a.id}.jpg` : (u && u.ext !== 'pdf' ? `${base}/file/${a.id}` : '');
       const mine = a.who === 'customer', canAct = !mine && !a.approved && i <= 4;
       proof = `<div class="card"><h2>${mine ? 'The file you sent us' : 'Your proof'} <span class="mt" style="font-weight:400">· version ${n}, ${melb(a.at)}</span></h2>
-${a.note && !mine ? `<p style="margin:.2rem 0">${esc(a.note)}</p>` : ''}${img ? `<a href="${u ? `/order/${tok}/file/${a.id}` : img}" target="_blank" rel="noopener"><img class="proof" src="${img}" alt="Proof, version ${n}"></a>` : ''}
-${u ? `<p style="margin:.4rem 0"><a class="btn" href="/order/${tok}/file/${a.id}" target="_blank" rel="noopener">Open the ${u.ext === 'pdf' ? 'PDF' : 'full-size file'}</a></p>` : (!img ? '<p class="mt">We will send the proof to you directly.</p>' : '')}
+${a.note && !mine ? `<p style="margin:.2rem 0">${esc(a.note)}</p>` : ''}${img ? `<a href="${u ? `${base}/file/${a.id}` : img}" target="_blank" rel="noopener"><img class="proof" src="${img}" alt="Proof, version ${n}"></a>` : ''}
+${u ? `<p style="margin:.4rem 0"><a class="btn" href="${base}/file/${a.id}" target="_blank" rel="noopener">Open the ${u.ext === 'pdf' ? 'PDF' : 'full-size file'}</a></p>` : (!img ? '<p class="mt">We will send the proof to you directly.</p>' : '')}
 ${a.approved ? '<p style="color:#0F766E;font-weight:700;margin:.6rem 0 0">You have approved this proof. Thank you.</p>' : ''}
 ${canAct ? `<hr><p style="margin:0 0 .4rem"><b>Please check it carefully.</b> Read every name, date, time and address, in Hebrew and in English. Once you approve, this is what we print.</p>
-<form method="post" action="/order/${tok}/proof"><input type="hidden" name="art" value="${a.id}"><input type="hidden" name="action" value="approve">
+<form method="post" action="${base}/proof"><input type="hidden" name="art" value="${a.id}"><input type="hidden" name="action" value="approve">
 <label class="tick"><input type="checkbox" name="ok" value="1" required> I have checked the proof and everything on it is correct.</label>
 <label>Your name<input type="text" name="name" maxlength="120" required autocomplete="name"></label><p style="margin:.8rem 0 0"><button>Approve this proof</button></p></form>
-<hr><form method="post" action="/order/${tok}/proof"><input type="hidden" name="art" value="${a.id}"><input type="hidden" name="action" value="changes">
+<hr><form method="post" action="${base}/proof"><input type="hidden" name="art" value="${a.id}"><input type="hidden" name="action" value="changes">
 <label>Something needs changing? Tell us exactly what, and where.<textarea name="text" maxlength="3000" required placeholder="e.g. The time should be 6:30pm, not 6:00pm."></textarea></label><p style="margin:.6rem 0 0"><button class="ghost">Send changes</button></p></form>` : ''}</div>`;
     }
     const pay = j.invoice_no && (j.stage === 'ready' || j.stage === 'collected') ? `<div class="card"><h2>Invoice ${esc(j.invoice_no)}</h2><p style="margin:.2rem 0 .7rem">You can pay this invoice online by card.</p><a class="btn" href="/pay?invoice=${encodeURIComponent(j.invoice_no)}${j.invoice_cents != null ? '&amount=' + (j.invoice_cents / 100).toFixed(2) : ''}">Pay online</a></div>` : '';
-    send(res, 200, shell('Your order', `${banner}<div class="card"><div class="mt">Your order with Weis Printing</div><h1>${esc(j.title)}</h1><div class="mt">For ${esc(j.cname)}</div>${steps}</div>${proof}${pay}`), HEAD);
+    send(res, 200, shell('Your order', `${top || ''}${banner}<div class="card"><div class="mt">Your order with Weis Printing</div><h1>${esc(j.title)}</h1><div class="mt">For ${esc(j.cname)}</div>${steps}</div>${proof}${pay}`), HEAD);
   }
 
+  const gone = res => send(res, 404, shell('Not found', '<div class="card"><h1>This link is not active</h1><p>It may have been switched off, or the address may be incomplete. Please call Weis Printing and we will help.</p></div>'), HEAD);
   async function publicRoute(req, res, url) {
-    const m = url.pathname.match(/^\/order\/([a-f0-9]{32})(?:\/(proof|art\/(\d+)\.jpg|file\/(\d+)))?$/);
+    const m = url.pathname.match(/^\/order\/([a-f0-9]{32})(?:\/(.+))?$/);
     const j = m && jobBy(m[1]);
-    const gone = () => send(res, 404, shell('Not found', '<div class="card"><h1>This link is not active</h1><p>It may have been switched off, or the address may be incomplete. Please call Weis Printing and we will help.</p></div>'), HEAD);
-    if (!j) { if (limited('ordmiss:' + ipOf(req), 30, 10 * 60e3)) return send(res, 429, 'Too many tries', { 'Content-Type': 'text/plain' }); return gone(); }
-    if (!m[2]) return page(req, res, url, j);
+    if (!j) { if (limited('ordmiss:' + ipOf(req), 30, 10 * 60e3)) return send(res, 429, 'Too many tries', { 'Content-Type': 'text/plain' }); return gone(res); }
+    return serve(req, res, url, j, m[2] || '', '/order/' + j.share_token);
+  }
+  // One order, for whoever is allowed to see it: the private link above, or the signed-in customer (account.js).
+  const jobFor = (id, email) => db.prepare("SELECT j.*, c.name cname, c.email cemail FROM jobs j JOIN customers c ON c.id=j.customer_id WHERE j.id=? AND c.email!='' AND lower(c.email)=?").get(id, String(email).toLowerCase());
+  async function serve(req, res, url, j, sub, base, top) {
+    const m = /^(?:()|(proof|art\/(\d+)\.jpg|file\/(\d+)))$/.exec(sub);
+    if (!m) return gone(res);
+    if (!m[2]) return page(req, res, url, j, base, top);
     const all = arts(j.id), last = all[all.length - 1];
     if (m[3]) {
       const a = db.prepare('SELECT preview FROM artwork WHERE id=? AND job_id=?').get(+m[3], j.id);
-      if (!a || !a.preview) return gone();
+      if (!a || !a.preview) return gone(res);
       return send(res, 200, Buffer.from(a.preview.split(',')[1], 'base64'), Object.assign({ 'Content-Type': 'image/jpeg' }, HEAD));
     }
     if (m[4]) {
       const a = all.find(x => x.id === +m[4]), u = a && fileOf(j, a);
-      if (!u) return gone();
+      if (!u) return gone(res);
       res.writeHead(200, Object.assign({ 'Content-Type': PROOF[u.ext], 'Content-Length': u.size, 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox", 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(u.name)}` }, HEAD));
       return fs.createReadStream(path.join(UP_DIR, u.token)).pipe(res);
     }
     // approve, or ask for changes
-    if (req.method !== 'POST') return gone();
-    const back = why => { res.writeHead(303, Object.assign({ Location: `/order/${j.share_token}?done=${why}` }, HEAD)); res.end(); };
+    if (req.method !== 'POST') return gone(res);
+    const back = why => { res.writeHead(303, Object.assign({ Location: `${base}?done=${why}` }, HEAD)); res.end(); };
     if (limited('ordpost:' + ipOf(req), 10, 10 * 60e3)) return send(res, 429, shell('Slow down', '<div class="card">That is a lot of messages. Please call Weis Printing on 0414 332 990.</div>'), HEAD);
     let f; try { f = new URLSearchParams((await readBody(req, 16 * 1024)).toString()); } catch { return back('missing'); }
     if (!last || +f.get('art') !== last.id) return back('stale');
@@ -161,5 +168,5 @@ ${link ? `<div class="row"><input id="cl-url" readonly value="${esc(link)}" styl
 var go=document.getElementById('pf-go'),m=document.getElementById('pf-msg');go.onclick=function(){var f=document.getElementById('pf-file').files[0];if(!f){m.style.color='#991B1B';m.textContent='Choose a file first.';return}if(f.size>25*1024*1024){m.style.color='#991B1B';m.textContent='That file is larger than 25 MB.';return}
 go.disabled=true;m.style.color='#64748b';m.textContent='Uploading...';fetch('/admin/job/${j.id}/proof',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-CSRF':${JSON.stringify(csrfOf(s))},'X-File-Name':encodeURIComponent(f.name),'X-Note':encodeURIComponent(document.getElementById('pf-note').value)},body:f}).then(function(r){return r.json().then(function(x){if(!r.ok)throw new Error(x.error||'That did not work.');location.reload()})}).catch(function(e){go.disabled=false;m.style.color='#991B1B';m.textContent=(e&&e.message&&e.message!=='Failed to fetch')?e.message:'Could not reach the server. Try again.'})}})()</script></div>`;
   }
-  return { publicRoute, adminRoute, card };
+  return { publicRoute, adminRoute, card, serve, jobFor, shell, arts, STAGES, STEPS, HEAD };
 };
